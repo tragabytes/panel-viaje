@@ -8,7 +8,7 @@
 // Gasta datos solo aquí, que se usa en casa o parado:
 //   · completar las marcas guardadas sin datos (H2, criterio 2): Nominatim por
 //     la fila de 1 petición/s de LocationModule, y una consulta a Overpass por
-//     marca si le faltan los pueblos;
+//     marca si le faltan los pueblos y la lista propia no cubre el sitio;
 //   · los sitios de Wikipedia alrededor de la marca que se abre (una consulta);
 //   · el relieve del mapa (js/relieve.js, que lo guarda para siempre).
 // Un fallo de red no se guarda (regla 4): la marca sigue pendiente y se vuelve
@@ -110,6 +110,12 @@
       .map((r) => ({ nombre: r.title, lat: r.lat, lon: r.lon, pageid: r.pageid }));
   }
 
+  // Spec 006: en España, de la lista propia, sin gastar datos. null si no la hay.
+  async function pueblosDeLaLista(lat, lon) {
+    if (!window.Pueblos || !await Pueblos.cargar()) return null;
+    return Pueblos.cercanos(lat, lon);
+  }
+
   async function pueblosOverpass(lat, lon) {
     const { datos } = await Overpass.query(POIFuentes.construirQueryPueblos(lat, lon), 'Cuaderno');
     return POIFuentes.parsearPueblos(datos, lat, lon).pueblos;
@@ -131,12 +137,15 @@
       datos.via = await intento(() => LocationModule.obtenerCarretera(m.lat, m.lon, null));
     }
     if (!c.pueblos || !c.pueblos.length || c.pueblosViejos || (reintentar && c.pueblosProvisionales)) {
-      // Si Overpass no contesta, el mismo respaldo que usa el panel: Wikipedia,
-      // que queda como provisional (regla 4).
-      datos.pueblos = await intento(() => pueblosOverpass(m.lat, m.lon));
-      if (!datos.pueblos || !datos.pueblos.length) {
-        datos.pueblos = await intento(() => POIFuentes.obtenerPueblosWikipedia(m.lat, m.lon));
-        datos.pueblosProvisionales = true;
+      datos.pueblos = await intento(() => pueblosDeLaLista(m.lat, m.lon));
+      if (!datos.pueblos) {
+        // Si Overpass no contesta, el mismo respaldo que usa el panel: Wikipedia,
+        // que queda como provisional (regla 4).
+        datos.pueblos = await intento(() => pueblosOverpass(m.lat, m.lon));
+        if (!datos.pueblos || !datos.pueblos.length) {
+          datos.pueblos = await intento(() => POIFuentes.obtenerPueblosWikipedia(m.lat, m.lon));
+          datos.pueblosProvisionales = true;
+        }
       }
     }
     if (conSitios && !c.sitios) {

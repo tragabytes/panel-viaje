@@ -21,7 +21,8 @@ Estado del trabajo. Se marca cada casilla al cerrarla. Lo imprevisto se anota aq
 ## H2 · Se borran solos a los 30 días
 - [x] Limpieza de cada noche en el repositorio: fuera lo de más de 30 días desde que llegó, también del historial (`infra/repositorio-logs/`)
 - [x] Probar con un repositorio de prueba (31 días fuera, 29 se quedan, historial en un commit) y lanzarla de verdad en GitHub (apuntó la llegada de un log de prueba)
-- [ ] **Parar y validar** (a los 30 días del primer log de verdad, que ya no esté)
+- [x] **Parar y validar** (a los 30 días del primer log de verdad, que ya no esté) — mirado el 22/12:
+  los 10 primeros se borraron el 19/11 y el siguiente el 30/11
 
 ## H3 · Qué está subido, en `?logs=1`
 - [x] "Subido" o "pendiente de subir" junto a cada viaje, botón "Subir ahora" y aviso si la clave ha dejado de valer

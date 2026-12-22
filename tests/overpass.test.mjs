@@ -95,6 +95,7 @@ test('la consulta de la vía se cuela en la fila', async (t) => {
 //   'roto'          falla en el acto como "Failed to fetch" (un 500 sin cabeceras CORS)
 //   { tarda: ms }   contesta pasado ese tiempo
 //   { status: n }   contesta en el acto con ese error HTTP
+//   'pagina'        contesta 200 en el acto, pero con una página de error en vez de datos
 function servidores(comportamiento) {
   const llamadas = [];
   globalThis.fetch = (url, opts) => new Promise((resolve, reject) => {
@@ -111,6 +112,7 @@ function servidores(comportamiento) {
     });
     if (c === 'ok') ok();
     else if (c === 'roto') reject(new TypeError('Failed to fetch'));
+    else if (c === 'pagina') resolve({ ok: true, status: 200, json: async () => JSON.parse('<?xml version="1.0"?><html>runtime error: open64</html>') });
     else if (c.status) resolve({ ok: false, status: c.status, json: async () => ({}) });
     else if (c.tarda) setTimeout(ok, c.tarda);
   });
@@ -152,6 +154,23 @@ test('un servidor roto se aparta un minuto y luego se vuelve a probar', async (t
   await avanzar(60000);
   await Overpass.query('[c]', 'POI-c');
   assert.equal(llamadas[3].host, roto, 'pasado el minuto se le vuelve a probar');
+});
+
+// Impide: insistir con un servidor roto que contesta «todo bien» (HTTP 200) con
+// una página de error. El 22/12/2026 private.coffee lo hacía, no se le apartaba
+// y se le llamó 20 veces en minuto y medio de simulador.
+test('un servidor que contesta una página de error en vez de datos se aparta', async (t) => {
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 });
+  t.after(() => mock.timers.reset());
+  const Overpass = cargarOverpass();
+  const [pagina, bueno] = HOSTS();
+  const llamadas = servidores({ [pagina]: 'pagina', [bueno]: 'ok' });
+
+  const r = await Overpass.query('[a]', 'POI-a');
+  assert.equal(r.mirror, bueno, 'la página de error no vale como respuesta');
+  await avanzar(1000);
+  await Overpass.query('[b]', 'POI-b');
+  assert.deepEqual(llamadas.map((l) => l.host), [pagina, bueno, bueno], 'la segunda no debía preguntar al roto');
 });
 
 // Impide: con todos los servidores caídos (o sin red), seguir mandando consultas

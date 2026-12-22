@@ -31,7 +31,7 @@
 
   // --- Caché en memoria (sesión) ---
 
-  let cachePueblosCercanos = null;  // { centroLat, centroLon, pueblos }
+  let cachePueblosCercanos = null;  // { centroLat, centroLon, pueblos, propia? }
   const cachePOIs = new Map();       // nombre → [{nombre, tipo, lat, lon}]
   const cacheEnriq = new Map();      // key → {foto, texto, fuente}
   const cacheMunicipio = new Map();  // nombre → {nombre, poblacion, altitud, superficie}
@@ -56,6 +56,14 @@
     if (cachePueblosCercanos && cachePueblosCercanos.provisionalHasta && Date.now() > cachePueblosCercanos.provisionalHasta) {
       cachePueblosCercanos = null; // provisional caducado: otra vez Overpass
     }
+    // Spec 006: en España, los pueblos salen de la lista propia, sin preguntar
+    // a nadie. Un vacío (el mar) es una respuesta, no un fallo.
+    // La primera posición puede llegar antes de que la guardada esté en memoria.
+    if (__global__.Pueblos) await Pueblos.cargar();
+    const propia = !!__global__.Pueblos && Pueblos.cubre(lat, lon);
+    if (propia && cachePueblosCercanos && !cachePueblosCercanos.propia) {
+      cachePueblosCercanos = null; // la lista acaba de llegar
+    }
     if (cachePueblosCercanos) {
       const dist = Overpass.distanciaMetros(
         lat, lon,
@@ -72,6 +80,16 @@
         }
         return pueblosActualizados;
       }
+    }
+
+    if (propia) {
+      const t0 = performance.now();
+      const pueblos = Pueblos.cercanos(lat, lon);
+      cachePueblosCercanos = { centroLat: lat, centroLon: lon, pueblos, propia: true };
+      if (typeof debug !== 'undefined') {
+        debug.log(`POI pueblos [lista]: ${pueblos.length} en ${(performance.now() - t0).toFixed(1)} ms · más cercano: ${pueblos[0] ? pueblos[0].nombre + ' (' + pueblos[0].distKm.toFixed(1) + 'km)' : 'ninguno'}`);
+      }
+      return pueblos;
     }
 
     // IDB: buscar por coordenadas redondeadas a 2 decimales (~1km).
@@ -403,7 +421,10 @@
 
   // --- API pública ---
 
-  async function actualizar(lat, lon, municipioActual) {
+  // `alTenerPueblos` (spec 006): se llama en cuanto se saben los pueblos, con
+  // { pueblosCercanos, soloPueblos: true }. Los sitios de cada uno, si los
+  // servidores van mal, pueden tardar hasta 90 s más.
+  async function actualizar(lat, lon, municipioActual, alTenerPueblos) {
     // Evitar llamadas paralelas: si hay una en curso devolvemos el último
     // resultado conocido pero recalculamos distancias desde la posición
     // actual (BPC-11) para que la UI no quede congelada.
@@ -427,6 +448,9 @@
       // Paso 1: pueblos cercanos
       const pueblos = await obtenerPueblosCercanos(lat, lon);
       parcial.pueblosCercanos = pueblos.map(p => ({ ...p, pois: [] }));
+      // Los ticks que lleguen mientras tanto, también con los pueblos nuevos.
+      ultimoResultado = { ...ultimoResultado, pueblosCercanos: parcial.pueblosCercanos, soloPueblos: true };
+      if (alTenerPueblos) alTenerPueblos(ultimoResultado);
 
       // Pasos 2 y 3: POIs + enriquecimiento por pueblo (secuencial).
       const pueblosConPOIs = [];
@@ -486,11 +510,12 @@
     flujo.finally(() => { enActualizacion = false; }).catch(() => {});
 
     const TIMEOUT_SENTINEL = { _timeout: true };
-    const timeout = new Promise(resolve =>
-      setTimeout(() => resolve(TIMEOUT_SENTINEL), TIMEOUT_GLOBAL_ACTUALIZAR_MS)
-    );
+    let reloj;
+    const timeout = new Promise(resolve => {
+      reloj = setTimeout(() => resolve(TIMEOUT_SENTINEL), TIMEOUT_GLOBAL_ACTUALIZAR_MS);
+    });
 
-    const ganador = await Promise.race([flujo, timeout]);
+    const ganador = await Promise.race([flujo, timeout]).finally(() => clearTimeout(reloj));
     if (ganador === TIMEOUT_SENTINEL) {
       if (typeof debug !== 'undefined') {
         debug.warn(`POI: timeout global ${TIMEOUT_GLOBAL_ACTUALIZAR_MS}ms, devolviendo parcial (${parcial.pueblosCercanos.length} pueblos)`);

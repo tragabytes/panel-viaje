@@ -9,7 +9,7 @@
 //
 // Para forzar actualización, subir SW_VERSION.
 
-const SW_VERSION = 'v25-2026-10-19-mapas-pantalla-pueblos';
+const SW_VERSION = 'v26-2026-12-22-pueblos-propios';
 const APP_CACHE = `panel-viaje-app-${SW_VERSION}`;
 const API_CACHE = `panel-viaje-api-${SW_VERSION}`;
 
@@ -50,6 +50,7 @@ const PRECACHE = [
   './js/pois/match.js',
   './js/pois/idb.js',
   './js/pois/fuentes.js',
+  './js/pueblos.js',
   './js/pois/core.js',
   './js/rutas.js',
   './js/simulator.js',
@@ -202,12 +203,24 @@ function esNube(url) {
   }
 }
 
+// Spec 006: la lista de pueblos (js/pueblos.js) la guarda el propio módulo en
+// IndexedDB. Si pasara por cacheFirst acabaría en APP_CACHE, que se borra entera
+// en cada versión: se bajaría otra vez (0,6 MB) sin que hubiera cambiado.
+function esListaPueblos(url) {
+  try {
+    return new URL(url).pathname.endsWith('/datos/pueblos-es.json');
+  } catch (e) {
+    return false;
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   // Solo interceptamos GET (Overpass usa POST, lo dejamos pasar directo a red).
   if (req.method !== 'GET') return;
   if (esTeselaRelieve(req.url)) return;
   if (esNube(req.url)) return;
+  if (esListaPueblos(req.url)) return;
 
   if (esApiExterna(req.url)) {
     event.respondWith(networkFirst(req));

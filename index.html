@@ -1793,6 +1793,8 @@
     .cu-vacio-rombo { font-size: 30px; color: var(--phos-300); text-shadow: 0 0 14px rgba(61, 255, 110, 0.6); }
     .cu-vacio-como { max-width: 420px; color: var(--hud-white-dim); font-size: 13px; line-height: 1.5; }
     .cu-vacio-como b { color: var(--phos-100); font-weight: 600; }
+    .cu-fuente { flex: none; margin: 0; padding: 4px 16px; font-size: 11px; color: var(--hud-white-dim); text-align: right; }
+    .cu-fuente a { color: inherit; }
 
     /* Detalle estrecho (el móvil apaisado, con la lista al lado): mapa arriba
        y candidatos debajo, a todo el ancho, para que los nombres quepan. */
@@ -1937,7 +1939,8 @@
   <div id="logsNube" style="margin-bottom:16px;"></div>
   <div id="logsLista" style="display:flex; flex-direction:column; gap:10px;"></div>
   <div id="logsVacio" style="display:none; color:#94a3b8; font-size:14px; margin-top:20px;">No hay trayectos guardados.</div>
-  <footer style="margin-top:20px; display:flex; justify-content:flex-end;">
+  <footer style="margin-top:20px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+    <span style="font-size:12px; color:#94a3b8;">Datos de mapas: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:#93c5fd;">OpenStreetMap</a></span>
     <button id="logsBorrarTodos" type="button" style="background:#7f1d1d; color:#fff; border:none; border-radius:6px; padding:8px 14px; font-size:13px; cursor:pointer;">Borrar todos los trayectos</button>
   </footer>
 </section>
@@ -1972,6 +1975,8 @@
     <p class="cu-vacio-como">En el panel, mantén el dedo <b>un segundo</b> en cualquier sitio de la pantalla
       cuando pases por algo que te llame. Aquí lo verás después, con lo que había alrededor.</p>
   </div>
+  <!-- Spec 006, R-007: lo pide la licencia de los datos (lo vigila un test). -->
+  <p class="cu-fuente">Datos de mapas: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>
 </section>
 
 <!-- IU-09: botón Fullscreen. Posicionado fixed en la esquina superior derecha,
@@ -2276,6 +2281,7 @@
   <script src="js/pois/match.js"></script>
   <script src="js/pois/idb.js"></script>
   <script src="js/pois/fuentes.js"></script>
+  <script src="js/pueblos.js"></script>
   <script src="js/pois/core.js"></script>
   <script src="js/rutas.js"></script>
   <script src="js/simulator.js"></script>

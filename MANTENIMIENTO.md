@@ -99,7 +99,8 @@ Cada cosa en su sitio, para que ninguna limpieza toque lo que no debe:
 | **Marcas del cuaderno** | base de datos `panel-viaje-cuaderno` | Nunca | Solo tú, una a una, desde el cuaderno |
 | Teselas de relieve | base de datos `panel-viaje-relieve` | Nunca (el relieve no cambia) | Ella misma, al pasar de 300 teselas: las menos usadas |
 | Logs de viaje | base de datos `panel-viaje-trayectos` | Al pasar de 10 viajes | Rotación automática, o tú desde `?logs=1` |
-| Pueblos y puntos de interés | base de datos `panel-viaje-cache` (solo lo de Overpass: lo de Wikipedia, plan B, solo en memoria) | A los 14 días | Limpieza automática |
+| La lista de pueblos de España (0,6 MB) | base de datos `panel-viaje-pueblos` | Nunca; se cambia cuando se publica otra lista | Ella misma, al bajar la nueva. Si se borra, se vuelve a bajar sola |
+| Puntos de interés, y pueblos de fuera de España | base de datos `panel-viaje-cache` (solo lo de Overpass: lo de Wikipedia, plan B, solo en memoria) | A los 14 días | Limpieza automática |
 | Marcas ya recordadas («Aquí marcaste») | `localStorage`, clave `cuaderno-recordadas` (con el simulador no se escribe) | Al mes | Él mismo; si se pierde, como mucho se repite un aviso |
 | La clave de los logs en la nube | `localStorage`, clave `nube-clave` | Cuando caduque (1 año) | Tú, en `?logs=1` ("Quitar la clave") |
 | Qué viajes están subidos | `localStorage`, clave `nube-subidos` | Con la rotación de los logs | Él mismo; si se pierde, se resuben (se sustituyen, no se duplican) |
@@ -163,3 +164,22 @@ página de GitHub, y crear otra.
 **Si un viaje no aparece en la nube**: en `?logs=1` del móvil se ve si está "pendiente de subir";
 "Subir ahora" lo intenta en el momento. La limpieza se puede lanzar a mano desde la pestaña
 *Actions* del repositorio.
+
+## 9. La lista de pueblos (spec 006)
+
+`datos/pueblos-es.json` lleva los pueblos y aldeas de España, sacados de OpenStreetMap. El móvil la
+baja una vez y busca en ella, también sin cobertura. No se renueva sola: los pueblos casi no cambian.
+
+**Para renovarla** (una vez al año sobra; baja 1,6 GB al ordenador, que se borran al acabar):
+
+1. `pip install osmium`.
+2. Bajar a una carpeta, de https://download.geofabrik.de, `europe/spain-latest.osm.pbf`,
+   `europe/spain.poly`, `africa/canary-islands-latest.osm.pbf` y `africa/canary-islands.poly`.
+   **Canarias viene aparte**: sin ella, allí no saldría ningún pueblo.
+3. `python infra/generar-pueblos.py CARPETA AAAA-MM-DD` (unos 20 segundos).
+4. Poner esa misma fecha en `VERSION`, en `js/pueblos.js`. Si no coinciden, los móviles la bajarían
+   entera cada vez que se abre el panel (lo vigila un test).
+5. Publicar como siempre (sección 4).
+
+En el log de un viaje: `Pueblos: lista del… cargada en… ms` al arrancar y `POI pueblos [lista]: 5 en…
+ms` en cada búsqueda. Si sale `Pueblos: sin la lista al día`, el panel pregunta a Overpass como antes.

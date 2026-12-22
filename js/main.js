@@ -76,6 +76,9 @@
     // Spec 005: los logs del viaje se suben solos a GitHub (si hay clave).
     if (window.Nube) Nube.iniciar();
 
+    // Spec 006: la lista propia de pueblos (la primera vez, se baja).
+    if (window.Pueblos) Pueblos.iniciar();
+
     // Pedir wake lock para que la pantalla no se apague durante el viaje.
     // El módulo se reactiva solo cuando la pestaña vuelve del segundo plano.
     if (window.WakeLock) {
@@ -306,6 +309,7 @@
     // (nombres+fotos, en orden) no cambia entre ticks, se conserva el DOM y
     // solo se actualizan las distancias por textContent.
     let clavePOIsUI = null;
+    let nombresPueblosUI = null; // los pueblos pintados en V1 y en el radar (pintarPueblos)
     let claveGasUI = null;
     // Vista 3 (spec 004, «Postales»): los sitios pintados, para actualizar su
     // distancia y su flecha en cada tick sin repintar las fotos.
@@ -356,10 +360,29 @@
     }
 
     function pintarPlaceholderPOI() {
-      const html = '<div class="poi-cargando">Buscando pueblos cercanos…</div>';
-      $poiScroll.innerHTML = html;
+      const cargando = (que) => `<div class="poi-cargando">Buscando ${que}…</div>`;
+      $poiScroll.innerHTML = cargando('pueblos cercanos');
       $poiBloque.style.display = '';
-      $v3Grid.innerHTML = html;
+      $v3Grid.innerHTML = cargando('sitios que ver');
+    }
+
+    // V1 HUD: lista plana "distancia + nombre", 3 pueblos máximo (IU-19). V4
+    // (spec 002): ecos del radar; las distancias las recalcula él en cada tick.
+    // Aparte de los sitios, que llegan después (spec 006).
+    function pintarPueblos(pueblos) {
+      const nombres = pueblos.map(p => p.nombre).join(';');
+      if (nombres !== nombresPueblosUI) {
+        nombresPueblosUI = nombres;
+        $poiScroll.innerHTML = pueblos.slice(0, 3).map(pueblo => {
+          return `<li>
+            <span class="p1-near-dist u-tab u-phos">${escapar(distanciaKm(pueblo.distKm))}</span>
+            <span class="p1-near-name">${escapar(pueblo.nombre)}</span>
+          </li>`;
+        }).join('');
+        if (window.RadarV4) RadarV4.pueblos(pueblos);
+      } else {
+        actualizarDistanciasPOIs(pueblos);
+      }
     }
 
     function pintarPOIs(resultado) {
@@ -391,6 +414,7 @@
       }
 
       const pueblos = resultado.pueblosCercanos || [];
+      pintarPueblos(pueblos);
       // DT-18: clave estructural. POIModule devuelve SIEMPRE un objeto nuevo
       // (recalcula distKm incluso desde caché), así que antes cada tick con
       // desplazamiento ≥50 m reconstruía por innerHTML el strip de V1, el grid
@@ -400,25 +424,13 @@
       const claveUI = pueblos.map(p =>
         p.nombre + ':' + (p.pois || []).map(q => (q.nombre || '') + '|' + (q.foto || '')).join(',')
       ).join(';');
-      if (claveUI === clavePOIsUI) {
-        actualizarDistanciasPOIs(pueblos);
-        return;
-      }
+      if (claveUI === clavePOIsUI) return;
       clavePOIsUI = claveUI;
       // BPC-17: los POIs de todos los pueblos, sin repetir los compartidos.
       const pois = aplanarPOIs(pueblos);
       if (pueblos.length === 0) {
-        $poiScroll.innerHTML = '';
         $poiBloque.style.display = 'none';
       } else {
-        // V1 HUD: lista plana "distancia + nombre", 3 pueblos máximo (IU-19).
-        $poiScroll.innerHTML = pueblos.slice(0, 3).map(pueblo => {
-          return `<li>
-            <span class="p1-near-dist u-tab u-phos">${escapar(distanciaKm(pueblo.distKm))}</span>
-            <span class="p1-near-name">${escapar(pueblo.nombre)}</span>
-          </li>`;
-        }).join('');
-
         // V1 HUD: strip inferior con los 3 primeros POIs, con el nombre del
         // pueblo como pie atenuado (IU-19 ajuste).
         const top3 = pois.slice(0, 3);
@@ -488,12 +500,9 @@
         $v3PoiCounter.innerHTML =
           `<span class="u-phos">${pois.length}</span> EN ${RADIO_PUEBLOS_KM_TXT} KM`;
       }
-      // V4 (spec 002): ecos del radar. Las distancias las recalcula el radar
-      // en cada tick desde la posición actual.
-      if (window.RadarV4) RadarV4.pueblos(pueblos);
     }
 
-    // DT-18: camino rápido de pintarPOIs — la estructura no cambió, solo las
+    // DT-18: camino rápido de pintarPueblos — son los mismos, solo cambian las
     // distancias. Las de la vista 3 van aparte (actualizarPostales, cada tick).
     function actualizarDistanciasPOIs(pueblos) {
       const nodosNear = $poiScroll.querySelectorAll('.p1-near-dist');
@@ -901,8 +910,9 @@
         }
       }
       if (!window.POIModule) return;
-      POIModule.actualizar(lat, lon, municipioActual).then(resultado => {
-        if (resultado) pintarPOIs(resultado);
+      const pintar = (r) => (r.soloPueblos ? pintarPueblos(r.pueblosCercanos) : pintarPOIs(r));
+      POIModule.actualizar(lat, lon, municipioActual, pintar).then(resultado => {
+        if (resultado) pintar(resultado);
       }).catch(err => {
         debug.error(`POIModule: ${err.message}`);
       });
@@ -1281,6 +1291,14 @@
       debug.log(`Cuaderno: aquí marcaste (marca del ${new Date(m.id).toLocaleString('es')}, a ${Math.round(aqui[0].distM)} m${aqui.length > 1 ? `, y ${aqui.length - 1} más` : ''})`);
     }
 
+    // Spec 006: los pueblos del sitio de la marca, también sin cobertura. Un
+    // fallo aquí no puede impedir que la marca se guarde.
+    function pueblosAqui() {
+      const p = ultimaPosicionMarca;
+      if (!p || p.lat == null || !window.Pueblos) return null;
+      try { return Pueblos.cercanos(p.lat, p.lon); } catch (e) { debug.warn(`Cuaderno: sin pueblos de la lista (${e.message})`); return null; }
+    }
+
     const detectorMarca = Cuaderno.crearDetectorToqueLargo(() => {
       // H2: lo que se veía, tal cual (atenuado incluido). Sin red no se pide nada.
       const contexto = Cuaderno.construirContexto({
@@ -1289,6 +1307,7 @@
         via: contextoPanel.via,
         viaVieja: carreteraVieja,
         pueblos: contextoPanel.pueblos,
+        pueblosLista: pueblosAqui(),
         meteo: contextoPanel.meteo,
       }, ultimaPosicionMarca);
       Cuaderno.marcar(ultimaPosicionMarca, contexto).then((r) => {

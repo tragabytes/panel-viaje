@@ -43,15 +43,18 @@ Lo que habrá que resolver en la spec:
 
 ## En marcha
 
-- **Los logs del viaje en la nube, con borrado a los 30 días**: funcionando desde el 19/10 (v24,
-  con tu clave); falta comprobar a los 30 días que el primero se ha borrado solo
-  ([`specs/005-logs-en-la-nube/`](../005-logs-en-la-nube/tasks.md)).
+- **El panel con sus propios pueblos**: H1 construida (v26), falta publicarla y probarla en el coche
+  ([`specs/006-datos-propios/`](../006-datos-propios/tasks.md)).
+- **Los logs del viaje en la nube**: funcionan y se borran solos a los 30 días; falta que digas si lo
+  que se ve en `?logs=1` te vale ([`specs/005-logs-en-la-nube/`](../005-logs-en-la-nube/tasks.md)).
 
 ## Esperan tu decisión
 
 1. **Dos carpetas de trabajo viejas** (`.claude/worktrees/`) y los **ficheros archivados** del
    método anterior (tablero Kanvas, su herramienta, las skills de Obsidian, el generador del Word).
    Esperan tu decisión (DECISIONES D11 y D12).
+2. **Sitios con 0 habitantes que salen como pueblos** («Canto del Pico», en Torrelodones). Pasaba ya
+   antes; quitarlos es un cambio pequeño (DECISIONES D42).
 
 Las seis mejoras pequeñas que había aquí se hicieron el 18/10 por la noche (DECISIONES D27); la del
 simulador descargado en el panel de verdad se descartó (D27, n.º 7).

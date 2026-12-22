@@ -177,6 +177,9 @@
       // D40: un servidor roto que contesta 500 sin cabeceras CORS llega aquí
       // como "Failed to fetch", igual que sin red. Se aparta igual.
       if (err instanceof TypeError) penalizarMirror(url, 'sin respuesta');
+      // 22/12/2026: private.coffee contestaba HTTP 200 con una página de error en
+      // vez de datos, y se le volvía a preguntar en cada consulta.
+      if (err instanceof SyntaxError) penalizarMirror(url, 'contesta una página de error');
       throw err;
     } finally {
       clearTimeout(timeoutId);

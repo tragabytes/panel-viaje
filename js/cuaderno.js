@@ -134,6 +134,8 @@
   //   { ubicacion: {municipio, provincia, ccaa}, ubicacionVieja,
   //     via: {codigo, textoCrudo}, viaVieja,
   //     pueblos: [{nombre, lat, lon, pois: [{nombre, tipo, lat, lon, foto}]}],
+  //     pueblosLista: (spec 006) los de la lista propia en el sitio de la marca,
+  //       si la hay: mandan sobre los pintados, que pueden ser de kilómetros atrás
   //     meteo: (objeto de Weather) }
   // Las distancias y rumbos se calculan desde la posición de la marca, no desde
   // donde el panel hizo la consulta. Nada de esto pide nada a internet (R-003).
@@ -147,7 +149,7 @@
       ? { codigo: f.via.codigo || null, texto: f.via.textoCrudo || null }
       : null;
 
-    const pueblos = (f.pueblos || [])
+    const pueblos = (f.pueblosLista || f.pueblos || [])
       .filter((p) => p && p.nombre)
       .map((p) => Object.assign(
         { nombre: p.nombre, lat: num(p.lat), lon: num(p.lon) },
@@ -174,6 +176,8 @@
       }
     }
     pois.sort(porDistancia);
+    // Con los pueblos de aquí, fuera los sitios de los pueblos de atrás.
+    const deAqui = f.pueblosLista ? pois.filter((q) => q.distKm !== null && q.distKm <= PUEBLO_LEJOS_KM) : pois;
 
     const m = f.meteo || null;
     const meteo = m ? {
@@ -187,8 +191,8 @@
       hora: m.hora || null,
     } : null;
 
-    const pueblosViejos = !!f.ubicacionVieja ||
-      (pueblos.length > 0 && pueblos[0].distKm !== null && pueblos[0].distKm > PUEBLO_LEJOS_KM);
+    const pueblosViejos = !f.pueblosLista && (!!f.ubicacionVieja ||
+      (pueblos.length > 0 && pueblos[0].distKm !== null && pueblos[0].distKm > PUEBLO_LEJOS_KM));
     return {
       municipio,
       provincia: (u && u.provincia) || null,
@@ -198,7 +202,7 @@
       viaVieja: !!f.viaVieja,
       pueblos,
       pueblosViejos,
-      pois: pois.slice(0, MAX_POIS),
+      pois: deAqui.slice(0, MAX_POIS),
       meteo,
       pendiente: !municipio || !!f.ubicacionVieja || pueblos.length === 0 || pueblosViejos,
     };

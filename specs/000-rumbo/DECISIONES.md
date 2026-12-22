@@ -575,3 +575,37 @@ Overpass directamente. Siguen abiertas la 4, la 5 y la 6.
   publica cuando digas "sube".
 - **Hecho**: el mismo 19/10 por la mañana dijiste "sube" y se publicó (comprobado: la web sirve
   `v25-2026-10-19-mapas-pantalla-pueblos` desde las 8:49).
+
+## 22/12/2026
+
+### D42 · v26: el panel lleva sus propios pueblos (spec 006, H1)
+- **De dónde sale**: retomamos el proyecto dos meses después. El 22/12 el servidor de mapas principal
+  daba error, el segundo contestaba «todo bien» con una página de error y el tercero iba a ratos: en
+  minuto y medio de simulador, 19 consultas sin respuesta y 1 buena. Las normas del principal,
+  además, desaconsejan usarlo desde una app. Validaste la spec («adelante, sigue con la spec»).
+- **Qué hace ahora**:
+  - El móvil baja una vez la lista de los 68.129 pueblos y aldeas de España (0,61 MB) y busca en ella.
+    Dentro de España no se pregunta por pueblos a nadie, tampoco sin cobertura.
+  - Los pueblos salen en cuanto hay posición. Antes esperaban a los sitios, hasta minuto y medio.
+  - Una marca sin cobertura lleva los pueblos de donde está, no los de kilómetros atrás.
+  - El cuaderno y la página de los logs dicen que los datos son de OpenStreetMap: lo pide su licencia.
+  - Aparte: el servidor que contesta una página de error se aparta, como los demás que fallan.
+- **Decidido al construirlo** (revísalo):
+  - En la vista 3, mientras llegan las postales, pone «Buscando sitios que ver…»: ya no son los
+    pueblos lo que se espera.
+  - Si en 15 km no hay ningún pueblo (el mar), la lista de pueblos sale vacía y no se pregunta.
+  - Con la lista, los sitios de otros pueblos que quedan a más de 8 km no se guardan en la marca.
+- ❓ **Pregunta**: algunos parajes con 0 habitantes salen como pueblos («Canto del Pico», en
+  Torrelodones). Pasaba ya antes. ¿Los quito?
+- **Comprobado**: 220 tests en verde (20 nuevos), con un pueblo de cada provincia, Ceuta y Melilla. En
+  el navegador, a 640×360 y con todo internet cortado, las seis rutas del simulador enseñan sus
+  pueblos en menos de medio segundo; la lista se baja la primera vez y no la segunda.
+- **Sin comprobar**: en el coche. Cuánto tarda en el móvil lo dirá el log (en el ordenador, 1 ms).
+- **De paso, comprobado**: los logs de la nube se borran solos a los 30 días (10 el 19/11, 1 el
+  30/11). Matiz: GitHub todavía enseña el fichero borrado a quien tenga acceso al repositorio privado
+  y conozca el código exacto de aquel guardado, hasta que haga su propia limpieza.
+- **Cómo se deshace**: el commit «v26: pueblos propios». El panel vuelve a preguntar como antes.
+
+### D43 · Sin subir a GitHub
+- **Qué**: la v26 (`v26-2026-12-22-pueblos-propios`) está en tu ordenador, sin `push`. Se publica
+  cuando digas "sube".
