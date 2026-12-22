@@ -52,6 +52,6 @@ Estado del trabajo. Se marca cada casilla al cerrarla. Lo imprevisto se anota aq
 - **El límite de 90 s de la búsqueda no se cancelaba nunca** y tenía a los tests minuto y medio
   esperando. Se cancela al terminar.
 - **Un sitio con 0 habitantes cuenta como pueblo** («Canto del Pico», en Torrelodones): la regla mira
-  si hay dato de población, no cuánto. Pasaba igual con Overpass; no se ha tocado, lo decide Laureano.
+  si hay dato de población, no cuánto. Pasaba igual con Overpass. Laureano: «quítalos» (22/12, D44).
 - **Sin comprobar**: Overpass puede contestar «todo bien» con una lista vacía y un aviso de error
   dentro. En España ya no afecta a los pueblos; a los sitios y gasolineras, sí (regla 4). Mirarlo en H2.

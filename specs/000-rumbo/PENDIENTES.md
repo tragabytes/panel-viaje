@@ -53,8 +53,6 @@ Lo que habrá que resolver en la spec:
 1. **Dos carpetas de trabajo viejas** (`.claude/worktrees/`) y los **ficheros archivados** del
    método anterior (tablero Kanvas, su herramienta, las skills de Obsidian, el generador del Word).
    Esperan tu decisión (DECISIONES D11 y D12).
-2. **Sitios con 0 habitantes que salen como pueblos** («Canto del Pico», en Torrelodones). Pasaba ya
-   antes; quitarlos es un cambio pequeño (DECISIONES D42).
 
 Las seis mejoras pequeñas que había aquí se hicieron el 18/10 por la noche (DECISIONES D27); la del
 simulador descargado en el panel de verdad se descartó (D27, n.º 7).

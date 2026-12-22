@@ -57,3 +57,10 @@ test('una villa de menos de 10.000 habitantes no es una ciudad; una city sin dat
   assert.equal(sale(conCiudad(lugar('Villa', 'town', 40, 9999), finca), 'Finca'), true);
   assert.equal(sale(conCiudad(lugar('Capital', 'city', 40), finca), 'Finca'), false);
 });
+
+// Impide: «Canto del Pico» (0 habitantes) como pueblo cercano en Torrelodones:
+// tener el dato de población contaba como señal de pueblo, aunque fuera un cero.
+test('un sitio con 0 habitantes no es un pueblo, tampoco en el campo (D44)', () => {
+  const d = { elements: [lugar('Vacío', 'hamlet', 40.01, 0), lugar('Uno', 'hamlet', 40.02, 1), lugar('Sin dato', 'hamlet', 40.03)] };
+  assert.deepEqual(nombres(d, 40, -4), ['Uno', 'Sin dato']);
+});

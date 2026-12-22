@@ -107,7 +107,8 @@
 
   // BPC-18: de la respuesta de Overpass, los pueblos de verdad, del más cercano
   // al más lejano. Descarta los "hamlet" falsos (urbanizaciones, fincas,
-  // microparajes...) en cuatro pasadas por orden de confianza:
+  // microparajes...) por orden de confianza:
+  //  -) 0 habitantes: no vive nadie (D44). Fuera.
   //  0) hamlet pequeño junto a una ciudad (D40, arriba). Fuera.
   //  1) place=village/town/city → pueblo real por definición OSM. Pasa.
   //  2) hamlet con población/wikidata/wikipedia → señal extra de núcleo. Pasa.
@@ -118,6 +119,7 @@
       .filter(el => el.tags && el.tags.name && typeof el.lat === 'number');
     const ciudades = crudo.filter(esCiudad);
     const filtrados = crudo.filter(el => {
+      if (poblacion(el.tags) === 0) return false;
       if (esCaserioJuntoACiudad(el, ciudades)) return false;
       const place = el.tags.place;
       if (place && place !== 'hamlet') return true;

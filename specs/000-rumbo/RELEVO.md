@@ -11,7 +11,7 @@ Lee, por este orden:
 1. `CLAUDE.md` (mapa del proyecto y reglas propias).
 2. `specs/000-rumbo/vision.md` (qué quiero que sea y en qué orden).
 3. `specs/000-rumbo/DECISIONES.md`, sobre todo de D26 en adelante (lo último que se hizo, con la
-   revisión en D34, lo que salió de los logs del 18/10 en D40 y los pueblos propios en D42).
+   revisión en D34, lo que salió de los logs del 18/10 en D40 y los pueblos propios en D42 y D44).
 4. `specs/000-rumbo/PENDIENTES.md` (las dos funcionalidades grandes apuntadas y lo que espera decisión).
 5. `specs/004-vistas-1-y-3/propuesta.md` (las vistas 1 y 3: la 1 se quedó como estaba y la 3 pasó a postales).
 6. Las specs 001, 002 y 003 con sus `tasks.md`, si vas a tocar el cuaderno, el radar o el paisaje.
@@ -21,6 +21,8 @@ Lee, por este orden:
 - **En la web** (https://tragabytes.github.io/panel-viaje/): la **v26**
   (`v26-2026-12-22-pueblos-propios`, spec 006, D42), publicada el 22/12: el panel lleva la lista de
   pueblos de España y no pregunta por ellos a nadie.
+- **En el ordenador, sin publicar**: la **v27** (`v27-2026-12-22-sin-despoblados`, D44): los sitios con
+  0 habitantes ya no salen como pueblos. Espera mi "sube".
 - **Las v24, v25 y v26 no se han probado en el coche**: el último viaje con log es el del 18/10 por Las
   Rozas (1,6 km). Desde el 19/10 solo llegó otro a la nube, de una apertura de dos segundos (30/10).
 - Desde la v20 las versiones entran solas en el móvil, con el coche parado (D24).
@@ -37,12 +39,13 @@ Lee, por este orden:
   se puede instalar". **Copia del cuaderno antes de desinstalar nada.**
 
 **Por dónde seguir:**
-1. **Prueba en carretera** y leer su log (`python infra/leer-logs.py ultimo`). De la v26: que no haya
+1. Publicar la **v27** si no lo está (solo con mi "sube").
+2. **Prueba en carretera** y leer su log (`python infra/leer-logs.py ultimo`). De los pueblos propios: que no haya
    ninguna consulta de pueblos y cuánto tarda la búsqueda (menos de 50 ms). Y lo que ya estaba
    pendiente: marcas, «Aquí marcaste», modo noche al anochecer, radar en ciudad y en autovía, paisaje.
    Contestar las preguntas de las specs 002 y 003.
-2. Si convence, H2 de la spec 006 (los sitios que ver con lista propia). Antes no.
-3. Las dos funcionalidades grandes de `PENDIENTES.md` (nota de voz, horizonte de verdad): spec
+3. Si convence, H2 de la spec 006 (los sitios que ver con lista propia). Antes no.
+4. Las dos funcionalidades grandes de `PENDIENTES.md` (nota de voz, horizonte de verdad): spec
    antes de construir.
 
 **Pendiente de mí:**
@@ -50,6 +53,5 @@ Lee, por este orden:
   dato de población cuentan como pequeños, y "junto" es a menos de 6 km.
 - Decir si el 70 % del modo noche está bien, después de verlo al anochecer (D29).
 - Decir qué móvil irá en el coche (los logs son del Galaxy S21, no del viejo) y si tiene marcas.
-- Decir si quito los parajes con 0 habitantes que salen como pueblos (D42).
 - Lo de los dos móviles y las preguntas de las specs 002 y 003 tras verlas en el coche.
 - Qué hacer con los ficheros archivados y las carpetas viejas (D11, D12).

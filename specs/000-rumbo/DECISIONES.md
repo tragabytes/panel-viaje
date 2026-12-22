@@ -596,7 +596,7 @@ Overpass directamente. Siguen abiertas la 4, la 5 y la 6.
   - Si en 15 km no hay ningún pueblo (el mar), la lista de pueblos sale vacía y no se pregunta.
   - Con la lista, los sitios de otros pueblos que quedan a más de 8 km no se guardan en la marca.
 - ❓ **Pregunta**: algunos parajes con 0 habitantes salen como pueblos («Canto del Pico», en
-  Torrelodones). Pasaba ya antes. ¿Los quito?
+  Torrelodones). Pasaba ya antes. ¿Los quito? → «Quítalos» (D44).
 - **Comprobado**: 220 tests en verde (20 nuevos), con un pueblo de cada provincia, Ceuta y Melilla. En
   el navegador, a 640×360 y con todo internet cortado, las seis rutas del simulador enseñan sus
   pueblos en menos de medio segundo; la lista se baja la primera vez y no la segunda.
@@ -610,3 +610,16 @@ Overpass directamente. Siguen abiertas la 4, la 5 y la 6.
 - **Qué**: la v26 (`v26-2026-12-22-pueblos-propios`) está en tu ordenador, sin `push`. Se publica
   cuando digas "sube".
 - **Hecho**: el mismo 22/12 por la noche dijiste "sube" y se publicó.
+
+### D44 · v27: los sitios con 0 habitantes no son pueblos
+- **El encargo**: «quítalos». Vale en toda España, no solo junto a las ciudades.
+- **A cuántos afecta**: 1.993 de los 68.129 de la lista. Casi todos son aldeas sin nadie censado, sobre
+  todo de Galicia y Asturias. Los que **no tienen dato** de población siguen saliendo como antes.
+- **Dónde está**: en la regla con la que el panel elige pueblos. La lista no cambia, así que el móvil no
+  la vuelve a bajar.
+- **Comprobado**: test nuevo (221 en verde) y, con la lista real, Las Rozas, Cangas de Onís y
+  Maragatería quedan igual; en Torrelodones desaparece «Canto del Pico».
+- **Visto de paso, sin tocar**: a 13 poblaciones grandes (Lorca, Getxo, Basauri...) OpenStreetMap no les
+  pone habitantes, así que no cuentan como ciudad y cerca pueden salir urbanizaciones.
+- **Cómo se deshace**: el commit «v27: sin sitios de 0 habitantes».
+- **Sin subir a GitHub**: se publica cuando digas "sube".
