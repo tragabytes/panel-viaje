@@ -5,15 +5,15 @@
 //
 // API pública (Formato):
 //   escapar(texto)                         texto seguro dentro de HTML
-//   distanciaKm(km)                        '850 m' | '3.2 km'
+//   distanciaKm(km)                        '850 m' | '3,2 km'
 //   aplanarPOIs(pueblos)                   los POIs de todos los pueblos, sin repetir
-//   metaMunicipio(datos, municipioActual)  ' · comarca · 99.037 hab · 718 m' | ''
+//   provinciaCabecera(info)                lo que va tras el pueblo en la cabecera
+//   fraseLluvia(meteo), fraseViento(meteo) 'Sin lluvia' · 'Viento 7 km/h NO'
 //   claseExceso(velKmh, limite, viejo)     '' | 'exceso' | 'exceso-grave'
 //   postales(pois, pos, rumbo, n)          los n sitios más cercanos, con distancia y desvío
 //   medirPostal(poi, pos, rumbo)           distancia y desvío de uno
-//   formatearAdmin, formatearAdminV1Html, gradosACardinal, formatearCoordsGMS,
-//   calcularMomentoDia, iconoSvgPoi, renderPalabraGigante, renderStoryV2,
-//   renderTimelineV2, renderMetricsV2, renderMiniForecast4h (de main.js)
+//   formatearAdmin, gradosACardinal, calcularMomentoDia, iconoSvgPoi,
+//   renderPalabraGigante, renderStoryV2, renderTimelineV2, renderPrevisionV1 (de main.js)
 
 (function () {
   const __global__ = (typeof window !== 'undefined') ? window : globalThis;
@@ -73,14 +73,11 @@
     return info.provincia || info.ccaa;
   }
 
-  // V1 HUD (IU-19): crumbs territoriales con separador fósforo intermedio.
-  // Usa HTML mínimo en lugar de textContent para poder atenuar el "·".
-  function formatearAdminV1Html(info) {
-    if (!info.ccaa && !info.provincia) return '';
-    const partes = [];
-    if (info.ccaa) partes.push(escapar(info.ccaa));
-    if (info.provincia && info.provincia !== info.ccaa) partes.push(escapar(info.provincia));
-    return partes.join(' <span class="p1-sep">·</span> ');
+  // Spec 007: en la cabecera, la provincia detrás del pueblo (o la comunidad, si
+  // la provincia no viene). Nada si se llama igual que el pueblo ("León León").
+  function provinciaCabecera(info) {
+    const donde = info.provincia || info.ccaa || '';
+    return donde === info.municipio ? '' : donde;
   }
 
   // Convierte grados (0-360) a punto cardinal castellano para V1.
@@ -105,147 +102,71 @@
   //   - si NO llueve ahora y hay lluvia >=30% en las próximas 6h: "Va a llover a las HH:00"
   //   - si SÍ llueve ahora: "Para hacia las HH:00" (primera hora con <30%)
   //   - si nada: "Sin lluvia prevista"
-  // Añade "· ráfagas N km/h" cuando el viento actual es notable (>15 km/h).
   function renderStoryV2(meteo, horas) {
     const partes = [];
     const esAhoraLluvia = meteo.categoria === 'lluvia' || meteo.categoria === 'tormenta';
     const finestras = horas || [];
     if (esAhoraLluvia) {
-      const paraEn = finestras.find(h => (h.precipProbabilidad || 0) < 30);
+      const paraEn = finestras.find(h => (h.precipProbabilidad || 0) < LLUVIA_AVISO_PCT);
       if (paraEn && paraEn.hora) {
         partes.push(`Para hacia las <span class="u-phos u-tab">${escapar(paraEn.hora.slice(11, 16))}</span>`);
       } else {
         partes.push('Lluvia persistente');
       }
     } else {
-      const empiezaEn = finestras.find(h => (h.precipProbabilidad || 0) >= 30);
+      const empiezaEn = finestras.find(h => (h.precipProbabilidad || 0) >= LLUVIA_AVISO_PCT);
       if (empiezaEn && empiezaEn.hora) {
         partes.push(`Va a llover a las <span class="u-phos u-tab">${escapar(empiezaEn.hora.slice(11, 16))}</span>`);
       } else {
         partes.push('Sin lluvia prevista');
       }
     }
-    if (meteo.vientoVelocidad != null && Math.round(meteo.vientoVelocidad) > 15) {
-      partes.push(
-        `<span class="u-dim"> · ráfagas </span>` +
-        `<span class="u-tab">${Math.round(meteo.vientoVelocidad)} ${escapar(meteo.vientoUnidad || 'km/h')}</span>`
-      );
-    }
     return partes.join('');
   }
 
-  // IU-20 V2: timeline vertical de 6 horas. Cada fila tiene hora, temp,
-  // una barra horizontal (ancho = precipProbabilidad 0-100%) y, si hay
-  // lluvia, el valor numérico al final. El peso tipográfico crece con la
-  // intensidad (300 en seco → 800 a 100%) y el fósforo gana alpha — así
-  // la tormenta salta a la vista sin depender de leer el número.
+  // Probabilidad de lluvia a partir de la que se avisa (la misma en la frase de
+  // la vista 2 y en las dos previsiones por horas).
+  const LLUVIA_AVISO_PCT = 30;
+  const horaCorta = (h) => (h.hora ? h.hora.slice(11, 13) + 'h' : '');
+  const tempCorta = (h) => (h.temperatura != null ? Math.round(h.temperatura) + '°' : '—');
+  const lluviaCorta = (h) => (h.precipProbabilidad >= LLUVIA_AVISO_PCT ? Math.round(h.precipProbabilidad) + '%' : '');
+
+  // Vista 2 (spec 007): 5 horas a lo ancho, con icono, temperatura y, solo si va
+  // a llover, el %. h.icono es el id del symbol del sprite (meteo-sol...).
   function renderTimelineV2(horas) {
-    if (!horas || horas.length === 0) return '';
-    const n = Math.min(6, horas.length);
-    return horas.slice(0, n).map(h => {
-      const pct = Math.min(100, Math.max(0, h.precipProbabilidad || 0));
-      const intensity = pct / 100;
-      const fontWeight = Math.round(300 + intensity * 500);
-      const alpha = (0.4 + intensity * 0.6).toFixed(2);
-      const hora = h.hora ? h.hora.slice(11, 13) + 'h' : '';
-      const temp = h.temperatura != null ? Math.round(h.temperatura) + '°' : '—';
-      // Sin modo noche: ya es un verde tenue (40-100 %) y de noche, al 70 %,
-      // las horas sin lluvia no se leían.
-      const color = `rgba(125, 255, 160, ${alpha})`;
-      const pctText = pct > 0 ? Math.round(pct) + '%' : '';
-      // IU-32: icono meteo de la hora a la izquierda de la temperatura.
-      // h.icono es el id del symbol del sprite (meteo-sol, meteo-lluvia, ...).
-      const iconoHora = h.icono || 'meteo-desconocido';
-      return `<div class="p2-hr" style="font-weight:${fontWeight}; color:${color}">
-        <span class="p2-hr-hour">${escapar(hora)}</span>
-        <span class="p2-hr-icon" aria-hidden="true">${MeteoCodigos.iconoSVG(iconoHora)}</span>
-        <span class="p2-hr-temp">${escapar(temp)}</span>
-        <div class="p2-hr-bar" style="width:${Math.round(pct)}%"></div>
-        <span class="p2-hr-pct">${escapar(pctText)}</span>
-      </div>`;
-    }).join('');
+    return (horas || []).slice(0, 5).map((h) => `<div class="p2-hr">
+        <div class="p2-hr-hour">${escapar(horaCorta(h))}</div>
+        <div class="p2-hr-icon" aria-hidden="true">${MeteoCodigos.iconoSVG(h.icono || 'meteo-desconocido')}</div>
+        <div class="p2-hr-temp">${escapar(tempCorta(h))}</div>
+        <div class="p2-hr-pct">${escapar(lluviaCorta(h))}</div>
+      </div>`).join('');
   }
 
-  // IU-20 V2 (ajuste): fila de métricas meteo complementarias — viento con
-  // punto cardinal, humedad, visibilidad en km. Discretas, en una sola línea.
-  function renderMetricsV2(meteo) {
-    if (!meteo) return '';
-    const partes = [];
-    if (meteo.vientoVelocidad != null) {
-      const cardinal = gradosACardinal(meteo.vientoDireccion);
-      const vel = Math.round(meteo.vientoVelocidad);
-      partes.push(
-        `<span class="p2-metric">
-          <span class="p2-metric-label u-caps">VIENTO</span>
-          <span class="p2-metric-value">${vel} ${escapar(meteo.vientoUnidad || 'km/h')}${cardinal ? ' ' + cardinal : ''}</span>
-        </span>`
-      );
-    }
-    if (meteo.humedad != null) {
-      partes.push(
-        `<span class="p2-metric">
-          <span class="p2-metric-label u-caps">HUMEDAD</span>
-          <span class="p2-metric-value">${meteo.humedad}${escapar(meteo.humedadUnidad || '%')}</span>
-        </span>`
-      );
-    }
-    if (meteo.visibilidad != null) {
-      const km = Math.round(meteo.visibilidad / 1000);
-      partes.push(
-        `<span class="p2-metric">
-          <span class="p2-metric-label u-caps">VISIB.</span>
-          <span class="p2-metric-value">${km} km</span>
-        </span>`
-      );
-    }
-    return partes.join('');
+  // Vista 1 (spec 007): 3 horas, con temperatura, hora y el % si va a llover.
+  function renderPrevisionV1(horas) {
+    return (horas || []).slice(0, 3).map((h) => `<div class="p1-wx-fc">
+        <div class="p1-wx-fc-temp">${escapar(tempCorta(h))}</div>
+        <div class="p1-wx-fc-hour">${escapar(horaCorta(h))}</div>
+        <div class="p1-wx-fc-rain">${escapar(lluviaCorta(h))}</div>
+      </div>`).join('');
   }
 
-  // IU-22 V4: formatea coordenadas GPS a formato grados-minutos con
-  // hemisferio (ej. "40°34′N · 3°54′O"). Se muestra en la esquina superior
-  // derecha del mapa como cartografía.
-  function formatearCoordsGMS(lat, lon) {
-    const fmt = (v, pos, neg) => {
-      const deg = Math.abs(Math.trunc(v));
-      const min = Math.round(Math.abs(v - Math.trunc(v)) * 60);
-      const m = (min === 60) ? 0 : min;
-      const d = (min === 60) ? deg + 1 : deg;
-      const h = v >= 0 ? pos : neg;
-      return `${d}°${String(m).padStart(2, '0')}′${h}`;
-    };
-    return `${fmt(lat, 'N', 'S')} · ${fmt(lon, 'E', 'O')}`;
+  // Lo que cae ahora mismo. Con lluvia en el parte pero 0 mm medidos dice
+  // "Lluvia": "Sin lluvia" contradiría al icono y a la palabra de la vista 2.
+  function fraseLluvia(meteo) {
+    const que = meteo.categoria === 'nieve' ? 'Nieve' : 'Lluvia';
+    const mm = meteo.precipitacion || 0;
+    if (mm >= 0.05) return `${que} ${mm.toFixed(1).replace('.', ',')} ${meteo.precipitacionUnidad || 'mm'}`;
+    return ['lluvia', 'tormenta', 'nieve'].includes(meteo.categoria) ? que : 'Sin lluvia';
   }
 
-  // Mini-forecast 4 horas para V1 (IU-19): columna con hora, barra proporcional
-  // a la temperatura, temperatura numérica, marca si se esperan ≥0.1 mm de lluvia.
-  function renderMiniForecast4h(horas) {
-    if (!horas || horas.length === 0) return '';
-    const n = Math.min(4, horas.length);
-    const subset = horas.slice(0, n);
-    const temps = subset.map(h => h.temperatura).filter(t => t != null);
-    if (!temps.length) return '';
-    const max = Math.max(...temps);
-    const min = Math.min(...temps);
-    const rango = max - min || 1;
-    return subset.map(h => {
-      const hora = h.hora ? h.hora.slice(11, 13) + 'h' : '';
-      const temp = h.temperatura != null ? Math.round(h.temperatura) + '°' : '—';
-      const pctBarra = h.temperatura != null ? 30 + ((h.temperatura - min) / rango) * 70 : 40;
-      const pLluvia = h.precipProbabilidad;
-      const marcaLluvia = (pLluvia != null && pLluvia >= 30)
-        ? `<div class="p1-wx-fc-rain">${pLluvia}%</div>`
-        : '';
-      return `<div class="p1-wx-fc">
-        <div class="p1-wx-fc-temp u-tab">${escapar(temp)}</div>
-        <div class="p1-wx-fc-bar" style="height:${pctBarra.toFixed(0)}%"></div>
-        ${marcaLluvia}
-        <div class="p1-wx-fc-hour u-tab">${escapar(hora)}</div>
-      </div>`;
-    }).join('');
+  function fraseViento(meteo) {
+    if (meteo.vientoVelocidad == null) return '';
+    return `Viento ${Math.round(meteo.vientoVelocidad)} ${meteo.vientoUnidad || 'km/h'} ${gradosACardinal(meteo.vientoDireccion)}`.trim();
   }
 
   function distanciaKm(km) {
-    return km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' km';
+    return km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1).replace('.', ',') + ' km';
   }
 
   // V1 (los 3 primeros) y V3 (los 6 primeros): los POIs de todos los pueblos en
@@ -274,18 +195,6 @@
       }
     }
     return lista;
-  }
-
-  // PENDIENTES n.º 4: lo que va en gris tras el pueblo, en la cabecera. Los
-  // datos llegan tarde (Wikidata) y al cambiar de pueblo se quedaban los del
-  // anterior: solo se enseñan si son del municipio en el que estás.
-  function metaMunicipio(datos, municipioActual) {
-    if (!datos || !municipioActual || datos.municipio !== municipioActual) return '';
-    const partes = [];
-    if (datos.comarca != null) partes.push(datos.comarca);
-    if (datos.poblacion != null) partes.push(datos.poblacion.toLocaleString('es') + ' hab');
-    if (datos.altitud != null) partes.push(datos.altitud + ' m');
-    return partes.length ? ' · ' + partes.join(' · ') : '';
   }
 
   // FN-06 / IU-23: color de la velocidad según el exceso sobre el límite.
@@ -321,10 +230,10 @@
   }
 
   __global__.Formato = {
-    escapar, distanciaKm, aplanarPOIs, metaMunicipio, claseExceso, postales, medirPostal,
-    formatearAdmin, formatearAdminV1Html, gradosACardinal, formatearCoordsGMS,
+    escapar, distanciaKm, aplanarPOIs, claseExceso, postales, medirPostal,
+    formatearAdmin, provinciaCabecera, gradosACardinal, fraseLluvia, fraseViento,
     calcularMomentoDia, iconoSvgPoi, renderPalabraGigante, renderStoryV2,
-    renderTimelineV2, renderMetricsV2, renderMiniForecast4h,
+    renderTimelineV2, renderPrevisionV1,
   };
 
   if (typeof module !== 'undefined' && module.exports) {

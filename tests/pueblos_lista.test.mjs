@@ -184,10 +184,10 @@ const POIModule = globalThis.POIModule;
 
 function servidoresFalsos(t, pois) {
   const { query } = globalThis.Overpass;
-  const { obtenerPueblosWikipedia, obtenerPOIsWikipedia, obtenerPOIsPhoton, buscarMunicipioEnWikidata, consultarWikipedia } = POIFuentes;
+  const { obtenerPueblosWikipedia, obtenerPOIsWikipedia, obtenerPOIsPhoton, consultarWikipedia } = POIFuentes;
   t.after(() => {
     globalThis.Overpass.query = query;
-    Object.assign(POIFuentes, { obtenerPueblosWikipedia, obtenerPOIsWikipedia, obtenerPOIsPhoton, buscarMunicipioEnWikidata, consultarWikipedia });
+    Object.assign(POIFuentes, { obtenerPueblosWikipedia, obtenerPOIsWikipedia, obtenerPOIsPhoton, consultarWikipedia });
   });
   cuentas.pueblos = 0;
   cuentas.wikipedia = 0;
@@ -207,7 +207,7 @@ const conLista = () => Pueblos.preparar({ leer: async () => TEXTO, guardar: asyn
 test('en España los pueblos salen de la lista, sin preguntar a nadie', async (t) => {
   await conLista();
   servidoresFalsos(t);
-  const r = await POIModule.actualizar(40.48919, -3.87589, null);
+  const r = await POIModule.actualizar(40.48919, -3.87589);
   assert.deepEqual(nombres(r.pueblosCercanos).slice(0, 2), ['Las Rozas de Madrid', 'Majadahonda']);
   assert.deepEqual(cuentas, { pueblos: 0, wikipedia: 0 });
 });
@@ -223,7 +223,7 @@ test('la primera posición espera a que se cargue la lista guardada', async (t) 
     cubre: () => cargada,
     cercanos: () => [{ nombre: 'Astorga', lat: 42.45, lon: -6.05, distKm: 1 }],
   };
-  const r = await POIModule.actualizar(42.45, -6.06, null);
+  const r = await POIModule.actualizar(42.45, -6.06);
   assert.deepEqual(nombres(r.pueblosCercanos), ['Astorga']);
   assert.deepEqual(cuentas, { pueblos: 0, wikipedia: 0 });
 });
@@ -233,7 +233,7 @@ test('en el mar no hay pueblos, y tampoco se pregunta', async (t) => {
   servidoresFalsos(t);
   const { contorno } = Pueblos.interpretar(TEXTO);
   assert.equal(Pueblos.dentro(contorno, 28.7, -14.6), true, 'el punto tiene que estar dentro del contorno');
-  const r = await POIModule.actualizar(28.7, -14.6, null);
+  const r = await POIModule.actualizar(28.7, -14.6);
   assert.deepEqual(r.pueblosCercanos, []);
   assert.deepEqual(cuentas, { pueblos: 0, wikipedia: 0 });
 });
@@ -241,7 +241,7 @@ test('en el mar no hay pueblos, y tampoco se pregunta', async (t) => {
 test('fuera de España se pregunta, como siempre', async (t) => {
   await conLista();
   servidoresFalsos(t);
-  await POIModule.actualizar(38.72, -9.14, null);
+  await POIModule.actualizar(38.72, -9.14);
   assert.deepEqual(cuentas, { pueblos: 1, wikipedia: 1 });
 });
 
@@ -252,17 +252,34 @@ test('los pueblos se avisan en el acto, sin esperar a los sitios', async (t) => 
   let soltar;
   servidoresFalsos(t, new Promise((r) => { soltar = r; }));
   let aviso = null;
-  const fin = POIModule.actualizar(40.48919, -3.87589, null, (r) => { aviso = r; });
+  const fin = POIModule.actualizar(40.48919, -3.87589, (r) => { aviso = r; });
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(aviso && aviso.soloPueblos, true);
   assert.equal(aviso.pueblosCercanos[0].nombre, 'Las Rozas de Madrid');
 
   // Un tick mientras tanto: los pueblos nuevos, no los de antes.
-  const tick = await POIModule.actualizar(40.4895, -3.8765, null);
+  const tick = await POIModule.actualizar(40.4895, -3.8765);
   assert.equal(tick.soloPueblos, true);
   assert.equal(tick.pueblosCercanos[0].nombre, 'Las Rozas de Madrid');
   soltar();
   assert.equal((await fin).soloPueblos, undefined);
+});
+
+// Impide: "Valdeviejas 1,0 km" a 3,5 km de Valdeviejas (22/12, simulador). Los
+// sitios tardan hasta 90 s con los servidores mal; al llegar, traían las
+// distancias (y el orden) de donde se pidieron y pisaban las buenas.
+test('cuando por fin llegan los sitios, las distancias son las de donde estás', async (t) => {
+  await conLista();
+  let soltar;
+  servidoresFalsos(t, new Promise((r) => { soltar = r; }));
+  const fin = POIModule.actualizar(40.48919, -3.87589); // en Las Rozas
+  await new Promise((r) => setTimeout(r, 20));
+  const tick = await POIModule.actualizar(40.4736, -3.8722); // ya en Majadahonda
+  assert.equal(tick.pueblosCercanos[0].nombre, 'Majadahonda');
+  soltar();
+  const r = await fin;
+  assert.equal(r.soloPueblos, undefined, 'es la respuesta completa');
+  assert.deepEqual(r.pueblosCercanos.map((p) => [p.nombre, p.distKm]), tick.pueblosCercanos.map((p) => [p.nombre, p.distKm]));
 });
 
 // ---------------------------------------------------------------- las marcas del cuaderno

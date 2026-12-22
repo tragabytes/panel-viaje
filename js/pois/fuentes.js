@@ -9,7 +9,6 @@
 //   obtenerPOIsPhoton(nombre, lat, lon) → Promise<array>
 //   consultarWikipedia(nombre) → Promise<{texto, foto}>
 //   consultarWikidataProximidad(poi) → Promise<{foto, texto, sim}|null>
-//   buscarMunicipioEnWikidata(nombre, lat, lon, filtroQ, umbral) → Promise<obj|null>
 //
 // Constantes de radios/timeouts y endpoints viven aquí para que el core
 // no tenga que conocerlas. Todas las funciones asumen que Overpass, Geo
@@ -24,7 +23,6 @@
   const RADIO_PUEBLOS_M = 15000;
   const RADIO_POIS_M = 1500;
   const RADIO_WIKIDATA_KM = 0.1;       // 100 m para enriquecimiento de POI
-  const RADIO_MUNICIPIO_KM = 10;
   const MAX_PUEBLOS = 5;
   const MAX_POIS_POR_PUEBLO = 2;
   const TIMEOUT_WIKIPEDIA_MS = 8000;
@@ -336,61 +334,6 @@
     };
   }
 
-  // --- Paso 4: datos del municipio ---
-
-  async function buscarMunicipioEnWikidata(nombre, lat, lon, filtroQ, umbral) {
-    const sparql = (
-      `SELECT ?item ?itemLabel ?poblacion ?altitud ?superficie ?comarcaLabel WHERE {` +
-      `  SERVICE wikibase:around {` +
-      `    ?item wdt:P625 ?coords.` +
-      `    bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral.` +
-      `    bd:serviceParam wikibase:radius "${RADIO_MUNICIPIO_KM}".` +
-      `  }` +
-      `  ?item wdt:P31 wd:${filtroQ}.` +
-      `  OPTIONAL { ?item wdt:P1082 ?poblacion. }` +
-      `  OPTIONAL { ?item wdt:P2044 ?altitud. }` +
-      `  OPTIONAL { ?item wdt:P2046 ?superficie. }` +
-      `  OPTIONAL { ?item wdt:P131 ?comarca. ?comarca wdt:P31 wd:Q56061. }` +
-      `  SERVICE wikibase:label { bd:serviceParam wikibase:language "es,en". }` +
-      `} LIMIT 5`
-    );
-    const url = `${WIKIDATA_ENDPOINT}?query=${encodeURIComponent(sparql)}&format=json`;
-    const t0 = Date.now();
-    const datos = await fetchConTimeout(url, {}, TIMEOUT_WIKIDATA_MS);
-    const dt = Date.now() - t0;
-    const bindings = (datos.results && datos.results.bindings) || [];
-
-    let mejorSim = -1, mejorB = null;
-    for (const b of bindings) {
-      const label = b.itemLabel ? b.itemLabel.value : '';
-      const sim = POIMatch.matchLabels(nombre, label, umbral);
-      if (sim > mejorSim) { mejorSim = sim; mejorB = b; }
-    }
-
-    if (!mejorB || mejorSim < umbral) {
-      if (typeof debug !== 'undefined') {
-        debug.log(`POI municipio [${nombre}] (${filtroQ}): sin match (${bindings.length} cands, Jaccard ${mejorSim >= 0 ? mejorSim.toFixed(2) : 'n/a'})`);
-      }
-      return null;
-    }
-
-    const resultado = {
-      nombre:     mejorB.itemLabel    ? mejorB.itemLabel.value                     : nombre,
-      poblacion:  mejorB.poblacion    ? Math.round(Number(mejorB.poblacion.value)) : null,
-      altitud:    mejorB.altitud      ? Math.round(Number(mejorB.altitud.value))   : null,
-      superficie: mejorB.superficie   ? Math.round(Number(mejorB.superficie.value)): null,
-      comarca:    mejorB.comarcaLabel ? mejorB.comarcaLabel.value                  : null,
-    };
-    if (typeof debug !== 'undefined') {
-      debug.log(
-        `POI municipio [${nombre}] (${filtroQ}): OK en ${dt}ms Jaccard ${mejorSim.toFixed(2)} · ` +
-        `${resultado.poblacion != null ? resultado.poblacion + ' hab' : ''}` +
-        `${resultado.altitud   != null ? ' · ' + resultado.altitud + 'm' : ''}`
-      );
-    }
-    return resultado;
-  }
-
   __global__.POIFuentes = {
     // Overpass QL
     construirQueryPueblos,
@@ -408,8 +351,6 @@
     // enriquecimiento
     consultarWikipedia,
     consultarWikidataProximidad,
-    // municipio
-    buscarMunicipioEnWikidata,
     // utilidades de URL
     normalizarFotoCommons,
     // constantes útiles para el core

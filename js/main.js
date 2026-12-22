@@ -92,23 +92,22 @@
     const $salidaBloque     = document.getElementById('salidaBloque');
     const $salidaNum        = document.getElementById('salidaNum');
     const $salidaDist       = document.getElementById('salidaDist');
-    const $salidaSig        = document.getElementById('salidaSig');
     const $salidaDestinos   = document.getElementById('salidaDestinos');
     const $admin            = document.getElementById('admin');
-    // IU-33: meta gris en cabecera global (comarca · HAB · M). Sustituye al
-    // antiguo #datosMunicipio que vivía en .p1-place dentro de V1.
-    const $globalPlaceMeta  = document.getElementById('globalPlaceMeta');
-    const $poiBloque        = document.getElementById('poiBloque');
     const $poiScroll        = document.getElementById('poiScroll');
-    const $poiV1Lista       = document.getElementById('poiV1Lista');
+    const $v1Pie            = document.getElementById('v1Pie');
+    const $v1Sitio          = document.getElementById('v1Sitio');
+    const $v1SitioNombre    = document.getElementById('v1SitioNombre');
+    const $v1SitioDist      = document.getElementById('v1SitioDist');
+    const $v1Gasolinera     = document.getElementById('v1Gasolinera');
+    const $v1GasMarca       = document.getElementById('v1GasMarca');
+    const $v1GasDist        = document.getElementById('v1GasDist');
     const $v3Gasolineras    = document.getElementById('v3Gasolineras');
     const $v3GasolinerasL   = document.getElementById('v3GasolinerasLista');
-    const $v1Gasolineras    = document.getElementById('v1Gasolineras');
     const $meteoTemp        = document.getElementById('meteoTemp');
     const $meteoDescripcion = document.getElementById('meteoDescripcion');
     const $meteoViento      = document.getElementById('meteoViento');
     const $meteoLluvia      = document.getElementById('meteoLluvia');
-    const $meteoVisib       = document.getElementById('meteoVisib');
     const $meteoPrevision   = document.getElementById('meteoPrevision');
     const $v1VelocidadLimite = document.getElementById('v1VelocidadLimite');
     const $lat              = document.getElementById('lat');
@@ -124,7 +123,7 @@
     const $v2MeteoTemp      = document.getElementById('v2MeteoTemp');
     const $v2MeteoDesc      = document.getElementById('v2MeteoDesc');
     const $v2MeteoStory     = document.getElementById('v2MeteoStory');
-    const $v2MeteoMetrics   = document.getElementById('v2MeteoMetrics');
+    const $v2MeteoViento    = document.getElementById('v2MeteoViento');
     const $v2MeteoTimeline  = document.getElementById('v2MeteoTimeline');
 
     const $v1Velocidad      = document.getElementById('v1Velocidad');
@@ -132,9 +131,6 @@
     // Vista 3 elements
     const $v3Grid           = document.getElementById('v3Grid');
     const $v3PoiCounter     = document.getElementById('v3PoiCounter');
-    // IU-22: V4 Entorno (cartografía)
-    const $v4Coords         = document.getElementById('v4Coords');
-    const $v4Placename      = document.getElementById('v4Placename');
 
     // DT-22: el radio de búsqueda de pueblos que ve el conductor sale de la
     // constante real del módulo, para que no vuelvan a divergir (el literal
@@ -142,12 +138,9 @@
     const RADIO_PUEBLOS_KM_TXT = (window.POIFuentes && POIFuentes.RADIO_PUEBLOS_M)
       ? Math.round(POIFuentes.RADIO_PUEBLOS_M / 1000)
       : 15;
-    // El rótulo de la vista 4 (ENTORNO · RADIO N KM) lo escribe el radar: su
-    // escala cambia con la velocidad (js/v4_radar.js).
 
-    // IU-33: la cabecera global puede crecer si los crumbs envuelven (pueblo
-    // largo + comarca + HAB + M no caben en una línea). Sincroniza el alto
-    // real con --app-header-h para que las vistas dejen el padding correcto.
+    // Sincroniza el alto real de la cabecera con --app-header-h para que las
+    // vistas dejen el padding correcto.
     const $appHeader = document.getElementById('appHeader');
     if ($appHeader && 'ResizeObserver' in window) {
       const ro = new ResizeObserver(() => {
@@ -163,10 +156,9 @@
 
     // Textos y trozos de HTML de cada vista: js/formato.js (puras, con tests).
     const {
-      calcularMomentoDia, escapar, formatearAdmin, formatearAdminV1Html, gradosACardinal,
-      renderPalabraGigante, renderStoryV2, renderTimelineV2, renderMetricsV2,
-      formatearCoordsGMS, renderMiniForecast4h, iconoSvgPoi, distanciaKm, aplanarPOIs,
-      postales, medirPostal,
+      calcularMomentoDia, escapar, formatearAdmin, provinciaCabecera, fraseLluvia, fraseViento,
+      renderPalabraGigante, renderStoryV2, renderTimelineV2, renderPrevisionV1,
+      iconoSvgPoi, distanciaKm, aplanarPOIs, postales, medirPostal,
     } = Formato;
 
 
@@ -185,23 +177,6 @@
 
 
 
-
-
-
-    // Spec 003: en el móvil apaisado no siempre caben las 6 horas (depende de
-    // si la cabecera o la línea del viento ocupan una línea o dos). Se
-    // esconden las últimas filas que no caben enteras, en vez de cortarlas.
-    function ajustarPrevisionV2() {
-      const filas = $v2MeteoTimeline.querySelectorAll('.p2-hr');
-      if (!filas.length) return;
-      filas.forEach((f) => { f.style.display = ''; });
-      const inner = $v2MeteoTimeline.parentElement;
-      const limite = inner.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(inner).paddingBottom) || 0);
-      for (let i = filas.length - 1; i > 0; i--) {
-        if (filas[i].getBoundingClientRect().bottom <= limite + 0.5) break;
-        filas[i].style.display = 'none';
-      }
-    }
 
 
 
@@ -270,7 +245,6 @@
     const MAXSPEED_RECONSULTA_MS = 5 * 60 * 1000;
     let maxspeedConsultaPos     = null; // { lat, lon } de la última consulta
     let maxspeedConsultaTs      = 0;
-    let municipioActual         = null;
     // Si el último pintado del bloque meteo fue un estado de error, lo
     // guardamos aquí para forzar el repintado en cuanto llegue cualquier
     // dato válido (resuelve el "meteo fantasma" de sesión 9.6).
@@ -323,7 +297,7 @@
 
     function pintarCarretera(info) {
       contextoPanel.via = info || null;
-      // V1 HUD (IU-19): etiqueta "VÍA" + escudo fósforo + textoCrudo como label.
+      // V1 HUD (IU-19): escudo fósforo + textoCrudo como label.
       // Nombre oficial, destino y PK no están disponibles hoy — se añadirán si
       // se consulta tags Overpass en una tarjeta futura.
       // DT-14: la pastilla de V3 y el chip de maxspeed se eliminaron — vivían en
@@ -337,22 +311,19 @@
           ? `<span class="p1-road-label">${escapar(etiqueta)}</span>`
           : '';
         $carreteraBloque.innerHTML =
-          `<div class="p1-road-tag u-caps u-dim">VÍA</div>
-           <div class="p1-road-name">
+          `<div class="p1-road-name">
              <span class="p1-road-shield${claseShield}">${escapar(info.codigo)}</span>
              ${label}
            </div>`;
       } else if (info && info.textoCrudo) {
         $carreteraBloque.innerHTML =
-          `<div class="p1-road-tag u-caps u-dim">VÍA</div>
-           <div class="p1-road-name">
+          `<div class="p1-road-name">
              <span class="p1-road-shield p1-road-shield--empty">—</span>
              <span class="p1-road-label">${escapar(info.textoCrudo)}</span>
            </div>`;
       } else {
         $carreteraBloque.innerHTML =
-          `<div class="p1-road-tag u-caps u-dim">VÍA</div>
-           <div class="p1-road-name">
+          `<div class="p1-road-name">
              <span class="p1-road-shield p1-road-shield--empty">—</span>
              <span class="p1-road-label">Sin vía identificada</span>
            </div>`;
@@ -362,7 +333,6 @@
     function pintarPlaceholderPOI() {
       const cargando = (que) => `<div class="poi-cargando">Buscando ${que}…</div>`;
       $poiScroll.innerHTML = cargando('pueblos cercanos');
-      $poiBloque.style.display = '';
       $v3Grid.innerHTML = cargando('sitios que ver');
     }
 
@@ -388,31 +358,6 @@
     function pintarPOIs(resultado) {
       poiPrimerResultadoPintado = true;
       contextoPanel.pueblos = resultado.pueblosCercanos || [];
-      // IU-33: comarca · población · altitud van a la cabecera global, en gris,
-      // tras el nombre del municipio. El prefijo " · " forma parte del valor
-      // para que :empty oculte el span y su separador a la vez.
-      // PENDIENTES n.º 4: solo si son del municipio en el que estás (mientras
-      // llegan los del pueblo nuevo, POIModule devuelve los del anterior).
-      const dm = resultado.datosMunicipio && resultado.datosMunicipio.municipio === municipioActual
-        ? resultado.datosMunicipio : null;
-      if (dm) {
-        if ($globalPlaceMeta) $globalPlaceMeta.textContent = Formato.metaMunicipio(dm, municipioActual);
-        // DT-14: el bloque #municipioInfo (foto + descripción) se eliminó — era
-        // invisible en todas las vistas (.p1-off !important desde IU-33) pero el
-        // src de la foto seguía descargando un thumbnail de Commons por municipio.
-        // dm.foto y dm.descripcion siguen disponibles por si una vista futura los usa.
-        // DT-22: la comarca real viene de Wikidata (datosMunicipio); la
-        // preferencia de V4 por comarca nunca aplicaba porque LocationModule no
-        // devuelve ese campo. Cuando llega aquí, pisa el placename provisional
-        // (provincia) que escribió actualizarUbicacionAdministrativa — carrera
-        // asumida: dentro del mismo municipio no hay re-escrituras por dedupe.
-        if (dm.comarca && $v4Placename) {
-          $v4Placename.textContent = String(dm.comarca).toUpperCase();
-        }
-      } else {
-        if ($globalPlaceMeta) $globalPlaceMeta.textContent = '';
-      }
-
       const pueblos = resultado.pueblosCercanos || [];
       pintarPueblos(pueblos);
       // DT-18: clave estructural. POIModule devuelve SIEMPRE un objeto nuevo
@@ -428,28 +373,6 @@
       clavePOIsUI = claveUI;
       // BPC-17: los POIs de todos los pueblos, sin repetir los compartidos.
       const pois = aplanarPOIs(pueblos);
-      if (pueblos.length === 0) {
-        $poiBloque.style.display = 'none';
-      } else {
-        // V1 HUD: strip inferior con los 3 primeros POIs, con el nombre del
-        // pueblo como pie atenuado (IU-19 ajuste).
-        const top3 = pois.slice(0, 3);
-        if (top3.length) {
-          // IU-19 (ajuste): sin miniatura — el ancho del strip se usa para
-          // mostrar el nombre del POI (2 líneas) + pueblo al que pertenece.
-          $poiV1Lista.innerHTML = top3.map(poi => {
-            return `<div class="p1-poi-item">
-              <div class="p1-poi-name">${escapar(poi.nombre)}</div>
-              <div class="p1-poi-pueblo u-caps">${escapar(poi.pueblo)}</div>
-            </div>`;
-          }).join('');
-          $poiBloque.style.display = '';
-        } else {
-          $poiV1Lista.innerHTML = '';
-          $poiBloque.style.display = 'none';
-        }
-      }
-
       // V3 (spec 004, opción A «Postales»): los 3 sitios más cercanos, con la
       // foto grande, el nombre encima, el pueblo y hacia dónde quedan. Menos
       // datos que la cuadrícula de 6 de antes: 3 fotos.
@@ -513,13 +436,15 @@
 
     // Vista 3: distancia y flecha de cada postal desde donde estás ahora. Va en
     // cada tick (son tres textos y tres giros); las postales no se reordenan
-    // hasta el siguiente repintado (cambia la lista de pueblos).
+    // hasta el siguiente repintado (cambia la lista de pueblos). En el pie de la
+    // vista 1, la más cercana de las tres.
     function actualizarPostales() {
       const postalesDom = $v3Grid.querySelectorAll('.p3-postal');
-      poisV3.forEach((poi, i) => {
+      const medidas = poisV3.map((poi) => medirPostal(poi, ultimaPosicionMarca, ultimoRumboConocido));
+      pintarSitioV1(postales(medidas, null, null, 1)[0]);
+      medidas.forEach((m, i) => {
         const el = postalesDom[i];
         if (!el) return;
-        const m = medirPostal(poi, ultimaPosicionMarca, ultimoRumboConocido);
         const km = el.querySelector('.p3-postal-km');
         const texto = m.distKm != null ? distanciaKm(m.distKm) : '';
         if (km && km.textContent !== texto) km.textContent = texto;
@@ -538,16 +463,27 @@
       });
     }
 
-    // FN-01: pinta lista de gasolineras en V3. FN-09 / IU-19: 3 primeras en V1
-    // con estilo HUD fósforo (distancia en verde, marca en dim).
+    // El pie de la vista 1 (spec 007): el sitio y la gasolinera más cercanos.
+    function pintarPieV1($bloque, $nombre, $dist, nombre, dist) {
+      if ($nombre.textContent !== nombre) $nombre.textContent = nombre;
+      if ($dist.textContent !== dist) $dist.textContent = dist;
+      $bloque.style.display = nombre ? '' : 'none';
+      $v1Pie.style.display = $v1SitioNombre.textContent || $v1GasMarca.textContent ? '' : 'none';
+    }
+    function pintarSitioV1(poi) {
+      pintarPieV1($v1Sitio, $v1SitioNombre, $v1SitioDist,
+        poi ? poi.nombre : '', poi && poi.distKm != null ? distanciaKm(poi.distKm) : '');
+    }
+
+    // FN-01: pinta lista de gasolineras en V3; en V1, la primera.
     function pintarGasolineras(lista) {
-      const $v1FuelList = $v1Gasolineras.querySelector('.p1-fuel-list');
+      const cerca = lista && lista[0];
+      pintarPieV1($v1Gasolinera, $v1GasMarca, $v1GasDist,
+        cerca ? cerca.marca || cerca.nombre || 'Gasolinera' : '', cerca ? distanciaKm(cerca.distM / 1000) : '');
       if (!lista || lista.length === 0) {
         claveGasUI = null;
         $v3Gasolineras.style.display = 'none';
         $v3GasolinerasL.innerHTML = '';
-        $v1Gasolineras.style.display = 'none';
-        if ($v1FuelList) $v1FuelList.innerHTML = '';
         return;
       }
       const fmtDist = d => distanciaKm(d / 1000);
@@ -555,10 +491,8 @@
       const claveGas = lista.map(g => g.id).join(',');
       if (claveGas === claveGasUI) {
         const nodosV3 = $v3GasolinerasL.querySelectorAll('.p3-v3-fuel-dist');
-        const nodosV1 = $v1FuelList ? $v1FuelList.querySelectorAll('.p1-fuel-dist') : [];
         lista.forEach((g, i) => {
           if (nodosV3[i]) nodosV3[i].textContent = fmtDist(g.distM);
-          if (i < 3 && nodosV1[i]) nodosV1[i].textContent = fmtDist(g.distM);
         });
         return;
       }
@@ -571,16 +505,6 @@
           <span class="p3-v3-fuel-marca">${marca}</span>
         </div>`;
       }).join('');
-      $v1Gasolineras.style.display = '';
-      if ($v1FuelList) {
-        $v1FuelList.innerHTML = lista.slice(0, 3).map(g => {
-          const marca = escapar(g.marca || g.nombre || 'Gasolinera');
-          return `<div class="p1-fuel-item">
-            <span class="p1-fuel-dist u-tab">${fmtDist(g.distM)}</span>
-            <span class="p1-fuel-marca">${marca}</span>
-          </div>`;
-        }).join('');
-      }
     }
 
     // --- Actualización por datos ---
@@ -597,7 +521,7 @@
       const u = frescuraUbicacion.esViejo(lat, lon);
       if (u !== ubicacionVieja) {
         ubicacionVieja = u;
-        for (const id of ['admin', 'globalPlace', 'globalPlaceMeta', 'v4Placename']) {
+        for (const id of ['admin', 'globalPlace']) {
           const el = document.getElementById(id);
           if (el) el.classList.toggle('dato-viejo', u);
         }
@@ -627,24 +551,13 @@
         if (clave === ultimaUbicacionMostrada) return;
         ultimaUbicacionMostrada = clave;
 
-        // PENDIENTES n.º 4: los datos del pueblo anterior se van con él.
-        if ((info.municipio || null) !== municipioActual && $globalPlaceMeta) $globalPlaceMeta.textContent = '';
-        municipioActual = info.municipio || null;
         // IU-33: el span #municipio dentro de V1 se eliminó; el nombre del
         // municipio se escribe únicamente en #globalPlace (cabecera global).
-        $admin.innerHTML = formatearAdminV1Html(info);
-        // IU-31: header global con el municipio actual como tercer crumb.
+        $admin.textContent = provinciaCabecera(info);
         const $globalPlace = document.getElementById('globalPlace');
         if ($globalPlace) $globalPlace.textContent = info.municipio || '';
         // DT-14: los spans de compatibilidad #v2Municipio/#v2Admin/#v3Ubicacion
         // se eliminaron — llevaban ocultos desde IU-20/IU-31 y nadie los leía.
-        // V4 placename (IU-22): provincia/ccaa como valor provisional. La
-        // comarca (si existe) llega después vía datosMunicipio en pintarPOIs
-        // (DT-22 — info.comarca no existe en LocationModule y la rama era muerta).
-        if ($v4Placename) {
-          const entorno = info.provincia || info.ccaa || info.municipio || '—';
-          $v4Placename.textContent = String(entorno).toUpperCase();
-        }
         debug.log(`Ubicación [${info.fuente}]: ${info.municipio} · ${formatearAdmin(info)}`);
       } catch (err) {
         debug.error(`LocationModule.ubicacion: ${err.message}`);
@@ -817,28 +730,12 @@
         if (clave === ultimaMeteoMostrada && !meteoEnError) return;
         ultimaMeteoMostrada = clave;
 
-        // V1 HUD (IU-19): temp compacta (sólo actual), icono, filas lluvia/viento/visib
-        // y mini-forecast 4h. Humedad y sensación se muestran sólo en V2.
-        $meteoTemp.textContent = `${Math.round(meteo.temperatura)}${meteo.temperaturaUnidad}`;
-
+        // Vista 1 (spec 007): icono, temperatura, dos frases y 3 horas.
+        $meteoTemp.textContent = `${Math.round(meteo.temperatura)}°`;
         $meteoDescripcion.innerHTML = MeteoCodigos.iconoSVG(meteo.icono);
-
-        const mm = (meteo.precipitacion != null) ? meteo.precipitacion : 0;
-        const unidadMm = meteo.precipitacionUnidad || 'mm';
-        $meteoLluvia.textContent = `${mm.toFixed(1)} ${unidadMm}`;
-
-        const cardinal = gradosACardinal(meteo.vientoDireccion);
-        $meteoViento.textContent =
-          `${Math.round(meteo.vientoVelocidad)} ${meteo.vientoUnidad}${cardinal ? ' ' + cardinal : ''}`;
-
-        if (meteo.visibilidad != null) {
-          const visibKm = Math.round(meteo.visibilidad / 1000);
-          $meteoVisib.textContent = `${visibKm} km`;
-        } else {
-          $meteoVisib.textContent = '—';
-        }
-
-        $meteoPrevision.innerHTML = renderMiniForecast4h(meteo.previsionHoraria || []);
+        $meteoLluvia.textContent = fraseLluvia(meteo);
+        $meteoViento.textContent = fraseViento(meteo);
+        $meteoPrevision.innerHTML = renderPrevisionV1(meteo.previsionHoraria);
 
         // V2 HUD expresivo (IU-20): palabra gigante + temperatura + story + timeline.
         // DT-14: los spans de retrocompatibilidad (#meteoHumedad, #v2MeteoIcono,
@@ -847,9 +744,8 @@
         $v2MeteoDesc.innerHTML = renderPalabraGigante(meteo.etiqueta || meteo.descripcion);
         $v2MeteoTemp.textContent = `${Math.round(meteo.temperatura)}°`;
         $v2MeteoStory.innerHTML = renderStoryV2(meteo, meteo.previsionHoraria || []);
-        $v2MeteoMetrics.innerHTML = renderMetricsV2(meteo);
-        $v2MeteoTimeline.innerHTML = renderTimelineV2(meteo.previsionHoraria || []);
-        ajustarPrevisionV2();
+        $v2MeteoViento.textContent = fraseViento(meteo);
+        $v2MeteoTimeline.innerHTML = renderTimelineV2(meteo.previsionHoraria);
         $vista2.setAttribute('data-meteo-cat', meteo.categoria || 'despejado');
 
         const momentoV2 = calcularMomentoDia(meteo.sunrise, meteo.sunset, Date.now());
@@ -873,9 +769,8 @@
       } catch (err) {
         $meteoTemp.textContent = '—';
         $meteoDescripcion.innerHTML = '';
-        $meteoViento.textContent = '—';
-        $meteoLluvia.textContent = '—';
-        $meteoVisib.textContent = '—';
+        $meteoViento.textContent = '';
+        $meteoLluvia.textContent = '';
         $meteoPrevision.innerHTML = '';
         // DT-22: V2 también se resetea. Antes, con error sostenido, V1 pasaba
         // a rayas pero V2 seguía mostrando temperatura/story/timeline de hace
@@ -884,7 +779,7 @@
         $v2MeteoTemp.textContent = '—';
         $v2MeteoDesc.innerHTML = '';
         $v2MeteoStory.innerHTML = '';
-        $v2MeteoMetrics.innerHTML = '';
+        $v2MeteoViento.textContent = '';
         $v2MeteoTimeline.innerHTML = '';
         $vista2.setAttribute('data-meteo-cat', 'despejado');
         contextoPanel.meteo = null;
@@ -911,7 +806,7 @@
       }
       if (!window.POIModule) return;
       const pintar = (r) => (r.soloPueblos ? pintarPueblos(r.pueblosCercanos) : pintarPOIs(r));
-      POIModule.actualizar(lat, lon, municipioActual, pintar).then(resultado => {
+      POIModule.actualizar(lat, lon, pintar).then(resultado => {
         if (resultado) pintar(resultado);
       }).catch(err => {
         debug.error(`POIModule: ${err.message}`);
@@ -966,8 +861,7 @@
         }
         if (r.activo) {
           $salidaNum.textContent  = r.proxima.ref;
-          $salidaDist.textContent = r.proxima.distanciaKm + ' km';
-          $salidaSig.textContent  = r.siguiente ? 'luego ' + r.siguiente.ref : '';
+          $salidaDist.textContent = distanciaKm(r.proxima.distanciaKm);
           if (r.proxima.destinos) {
             // IU-35: 'vía de servicio' (case-insensitive, con/sin tilde) se
             // pinta en gris atenuado para diferenciarla de los destinos
@@ -982,15 +876,12 @@
                 : escapar(p)
               )
               .join(PARTS_SEP);
-            $salidaDestinos.classList.add('visible');
           } else {
             $salidaDestinos.textContent = '';
-            $salidaDestinos.classList.remove('visible');
           }
           $salidaBloque.classList.add('visible');
         } else {
           $salidaDestinos.textContent = '';
-          $salidaDestinos.classList.remove('visible');
           $salidaBloque.classList.remove('visible');
         }
       } catch (err) {
@@ -1041,8 +932,6 @@
       $lat.textContent = c.latitude.toFixed(6);
       $lon.textContent = c.longitude.toFixed(6);
 
-      // IU-22 V4: coordenadas formato grados-minutos arriba derecha del mapa
-      if ($v4Coords) $v4Coords.textContent = formatearCoordsGMS(c.latitude, c.longitude);
       $precision.textContent = c.accuracy != null ? `${c.accuracy.toFixed(1)} m` : '—';
       $velocidad.textContent = velEfectivaKmh != null
         ? `${velEfectivaKmh.toFixed(1)} km/h${velCalculada ? ' (calc)' : ''}`
@@ -1217,7 +1106,6 @@
       actualizarAppHeight();
       realinearScrollVisor();
       actualizarPageDots();
-      ajustarPrevisionV2();
     });
     window.addEventListener('orientationchange', () => {
       actualizarAppHeight();
@@ -1253,7 +1141,7 @@
     let marcaAvisoTimer = null;
     function avisarMarca(texto, clase, duracionMs) {
       $marcaAviso.textContent = texto;
-      $marcaAviso.className = 'marca-aviso u-caps' + (clase ? ' ' + clase : '');
+      $marcaAviso.className = 'marca-aviso' + (clase ? ' ' + clase : '');
       $marcaAviso.hidden = false;
       clearTimeout(marcaAvisoTimer);
       marcaAvisoTimer = setTimeout(() => { $marcaAviso.hidden = true; }, duracionMs || 2000);

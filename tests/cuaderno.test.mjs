@@ -479,7 +479,7 @@ test('aquí marcaste: el texto dice cuándo y qué era', () => {
   const castillo = marcaA(0, 0, { id: new Date(2026, 8, 12, 10, 5).getTime(), revision: { elegido: { nombre: 'Castillo de Turienzo' }, nota: 'muy bonito' } });
   assert.equal(Cuaderno.textoAquiMarcaste(castillo, AHORA), '◆ Aquí marcaste · 12 sep · Castillo de Turienzo');
   const conNota = marcaA(0, 0, { id: new Date(2026, 9, 18, 10, 23).getTime(), revision: { elegido: null, nota: 'castillo arriba a la izquierda, en lo alto del cerro' } });
-  assert.equal(Cuaderno.textoAquiMarcaste(conNota, AHORA), '◆ Aquí marcaste · hoy 10:23 · «castillo arriba a la izqu…»');
+  assert.equal(Cuaderno.textoAquiMarcaste(conNota, AHORA), '◆ Aquí marcaste · hoy 10:23 · «castillo arriba a l…»');
   const otroAno = marcaA(0, 0, { id: new Date(2025, 7, 3, 9, 0).getTime() });
   assert.equal(Cuaderno.textoAquiMarcaste(otroAno, AHORA), '◆ Aquí marcaste · 3 ago 2025');
 });

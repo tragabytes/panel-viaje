@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const Radar = require('../js/v4_radar.js');
@@ -192,4 +193,24 @@ test('distancias y rumbos se escriben a la española', () => {
   assert.equal(Radar.cardinal(312), 'NO');
   assert.equal(Radar.cardinal(-10), 'N');
   assert.equal(Radar.cardinal(181), 'S');
+  assert.equal(Radar.cardinalLargo(270), 'Oeste'); // "O" suelta parece un cero
+});
+
+// Impide: que al cambiar el tamaño de la letra o del punto en la hoja de estilos,
+// el radar siga calculando con el de antes y los nombres se monten.
+test('las etiquetas se dibujan donde el radar calcula que caben', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const regla = (sel) => html.slice(html.indexOf(`\n    ${sel} {`)).match(/\{([^}]*)\}/)[1];
+  const px = (css, prop) => Number(css.match(new RegExp(`(?:^|[;\\s])${prop}:\\s*(-?[\\d.]+)px`))[1]);
+  const caja = regla('.p4-blip-label');
+  const [hueco, alto] = [px(caja, 'left'), px(caja, 'line-height')];
+  // Hueco para una sola posición cada vez: el sitio elegido tiene que ser el suyo.
+  const cabe = (y0) => Radar.colocarEtiquetas([{ clave: 'a', x: 0, y: 0, ancho: 50, alto, hueco }], [],
+    { x0: hueco, x1: hueco + 50, y0, y1: y0 + alto }).a;
+  assert.equal(cabe(px(caja, 'top')), 'derecha');
+  assert.equal(cabe(px(regla('.p4-blip--arr .p4-blip-label'), 'top')), 'derecha-arriba');
+  assert.equal(cabe(px(regla('.p4-blip--aba .p4-blip-label'), 'top')), 'derecha-abajo');
+  assert.equal(px(regla('.p4-blip--izq .p4-blip-label'), 'right'), hueco);
+  const js = readFileSync(new URL('../js/v4_radar.js', import.meta.url), 'utf8');
+  assert.match(js, new RegExp(`alto: ${alto}, hueco: ${hueco},`));
 });

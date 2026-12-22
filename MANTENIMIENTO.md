@@ -121,7 +121,7 @@ nunca "borrar datos del sitio" en Chrome: se lleva las marcas.
 
 **No se ve la versión nueva.** Desde la v20 entra sola al abrir la app parado (D24). Con una
 anterior: cerrar la app desde recientes, abrirla con internet, esperar ~30 s, y cerrarla y abrirla
-otra vez. Señales de la versión actual: vista 2 con montañas, vista 4 con un radar redondo.
+otra vez. Señales de la versión actual: arriba a la izquierda, el pueblo en grande y sin "ES" delante.
 
 **"Sin permiso de ubicación"** (o, en versiones viejas, "Error de GPS: Permiso denegado"). La v21
 saca una tarjeta con los pasos (D25). Lo típico, por orden: ubicación del móvil apagada; Chrome sin

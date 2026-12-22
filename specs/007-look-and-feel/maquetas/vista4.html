@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>007 · Vista 4, menos texto y más grande</title>
+<link rel="stylesheet" href="../../../css/style.css"><link rel="stylesheet" href="comun.css">
+<style>
+  .radar { position: absolute; top: 51px; right: 24px; width: 297px; height: 297px; border-radius: 50%; background: #020805; box-shadow: 0 0 0 1px rgba(61,255,110,.28), 0 0 24px rgba(61,255,110,.07); }
+  .disco { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
+  .disco canvas { position: absolute; left: 50%; top: 50%; }
+  .disco svg { position: absolute; inset: 0; fill: none; stroke: rgba(61,255,110,.25); stroke-width: .6; }
+  .eco { position: absolute; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: var(--phos-300); box-shadow: 0 0 8px var(--phos-300); }
+  .eti { position: absolute; font-size: 18px; line-height: 20px; margin-top: -10px; white-space: nowrap; text-shadow: 0 0 3px #000, 0 0 6px #000, 0 0 10px #000; }
+  .eti .num { font-family: 'JetBrains Mono', monospace; margin-left: 5px; }
+  .coche { position: absolute; left: 50%; top: 50%; border: 8px solid transparent; border-top: 0; border-bottom: 20px solid var(--phos-200); transform: translate(-50%, -60%); }
+  .norte { position: absolute; width: 24px; height: 24px; margin: -12px; border-radius: 50%; background: var(--phos-200); color: #000; font-weight: 800; font-size: 18px; line-height: 24px; text-align: center; }
+  .izq { position: absolute; left: 16px; top: 58px; bottom: 26px; display: flex; flex-direction: column; justify-content: space-between; }
+  .izq b { display: block; font-size: 40px; line-height: 1.05; font-weight: 600; } .izq .tenue { font-size: 18px; }
+</style></head><body><div class="marco">
+  <header id="cab" class="cab"></header>
+  <section class="izq">
+    <div><b>Oeste</b><span class="tenue nombre">Rumbo</span></div>
+    <div><b>903 m</b><span class="tenue nombre">Altitud</span></div>
+  </section>
+  <div class="radar" id="radar"><div class="disco" id="disco"><svg viewBox="-100 -100 200 200"><circle r="33.3"/><circle r="66.7"/><circle r="99.5"/></svg></div><div class="coche"></div></div>
+  <div class="puntos" id="puntos"></div>
+</div>
+<script src="../../../js/geo.js"></script><script src="../../../js/relieve.js"></script><script src="comun.js"></script><script>
+  cabecera007('Astorga', 'León', 88, 90); puntos007(3);
+  const C = { lat: 42.4557, lon: -6.1210, rumbo: 268 }, R = 15, L = 297, K = L / 2 / R;
+  const radar = document.getElementById('radar'), disco = document.getElementById('disco');
+  Relieve.componer({ lat: C.lat, lon: C.lon, radioKm: R, pxPorKm: K, zoom: 10, red: true, circulo: true }).then((r) => {
+    r.canvas.style.transform = `translate(-50%, -50%) rotate(${-C.rumbo}deg)`; disco.insertBefore(r.canvas, disco.firstChild); document.title += ' ✓'; });
+  // lado: a qué lado del punto va el nombre, y cuánto sube o baja para no pisar a otro.
+  const pueblos = [['Murias de Rechivaldo', 42.4594, -6.1050, 'i', -5], ['Valdeviejas', 42.46139, -6.07889, 'd', -4], ['Astorga', 42.4575, -6.05694, 'i', 15], ['Carneros', 42.47583, -6.04778, 'd', 5], ['Piedralba', 42.4283, -6.0691, 'i', -2]];
+  for (const [n, lat, lon, lado, dy] of pueblos) {
+    const km = Geo.distanciaMetros(C.lat, C.lon, lat, lon) / 1000, a = (Geo.rumboHacia(C.lat, C.lon, lat, lon) - C.rumbo) * Math.PI / 180;
+    const x = L / 2 + Math.sin(a) * km * K, y = L / 2 - Math.cos(a) * km * K;
+    radar.insertAdjacentHTML('beforeend', `<div class="eco" style="left:${x}px;top:${y}px"></div>`);
+    radar.insertAdjacentHTML('beforeend', `<div class="eti nombre" style="top:${y + dy}px;${lado === 'i' ? `right:${L - x + 11}px` : `left:${x + 11}px`}">${n}<span class="num">${km.toFixed(1).replace('.', ',')}</span></div>`);
+  }
+  const an = -C.rumbo * Math.PI / 180;
+  radar.insertAdjacentHTML('beforeend', `<div class="norte" style="left:${L / 2 + Math.sin(an) * L / 2}px;top:${L / 2 - Math.cos(an) * L / 2}px">N</div>`);
+</script></body></html>

@@ -623,3 +623,35 @@ Overpass directamente. Siguen abiertas la 4, la 5 y la 6.
   pone habitantes, así que no cuentan como ciudad y cerca pueden salir urbanizaciones.
 - **Cómo se deshace**: el commit «v27: sin sitios de 0 habitantes».
 - **Publicada** el mismo 22/12 por la noche, con tu "sube".
+
+### D45 · v28: que se lea conduciendo (spec 007, vistas 1, 2 y 4)
+- **El encargo**: «sí, construye las vistas 1, 2 y 4 y arregla el fallo», sobre la propuesta de la spec 007.
+- **La regla**: nada por debajo de 18 píxeles en la cabecera y en esas tres vistas, y lo importante a 22 o
+  más. La vigila un test. La vista 3 y el cuaderno quedan fuera: ahí sigue habiendo letra más pequeña.
+- **El fallo**: los sitios que ver tardan en llegar y, al llegar, traían las distancias de cuando se
+  pidieron y pisaban las buenas. Ahora se calculan siempre desde donde estás. Tiene su test.
+- **Decidido al construirlo** (revísalo):
+  - En el radar he dejado la escala (15 km, o 6 en ciudad) en un rótulo abajo; la maqueta no lo llevaba.
+    Sin él no se sabe cuánto mide el círculo, que cambia solo.
+  - El rumbo va con todas las letras («Oeste»): la «O» suelta, en grande, parece un cero.
+  - Si el límite de velocidad se sabe, pone «100 / 120» y desaparece «km/h».
+  - Las temperaturas de la previsión de la vista 1, a 22 y no a 24: a dos cifras bajo cero se tocaban.
+  - «Aquí marcaste» también sube a 18; para que quepa, el nombre del sitio se corta antes (22 letras). Los
+    8 segundos que dura tapa la vía y la temperatura.
+  - El panel ya no pregunta a Wikidata ni a Wikipedia por los habitantes y la comarca del municipio: no se
+    enseñan en ningún sitio. Son datos que se ahorran.
+  - En una pestaña con la barra de Chrome no cabe todo: se van el pie de la vista 1, la segunda línea de
+    destinos y los iconos de la previsión. En la app instalada se ve entero.
+- **Lo que toca a la vista 3**: solo la cabecera, que es común, y la coma en las distancias.
+- **Cuántos nombres caben en el radar**: calculado en 2.000 puntos de España, algo más que antes en
+  carretera (59 % de los pueblos con nombre; antes, 53 %) y casi lo mismo en ciudad (66 %; antes, 68 %). El resto
+  queda en punto sin nombre, a veces el más cercano, que sí está en la vista 1.
+- **Comprobado**: 226 tests en verde. En el navegador, a 640×336, 640×360 y 800×360, de día y de noche,
+  con nombres muy largos, salida con seis destinos, exceso de velocidad, lluvia, nieve y sin datos.
+- **Sin comprobar**: en el móvil y en el coche. Que se lea a 70 cm está calculado, no visto. El cartel de
+  la salida se probó con datos puestos a mano, porque los servidores de mapas no contestaban.
+- **Cómo se deshace**: el commit de la v28.
+
+### D46 · Sin subir a GitHub
+- **Qué**: la v28 (`v28-2026-12-22-letra-grande`) está en tu ordenador, sin guardar en el historial y sin
+  publicar. Se publica cuando digas "sube".

@@ -1,12 +1,12 @@
 // js/pois/match.js — DT-10 (sesión 33)
 //
-// Módulo de matching léxico para POIs y municipios. Expone:
+// Módulo de matching léxico para POIs. Expone:
 //   POIMatch.tokenizar(s) → Set<string>
 //   POIMatch.jaccardSim(a, b) → number [0, 1]
 //   POIMatch.matchLabels(a, b, umbral) → number (Jaccard o "containment" >= umbral)
 //   POIMatch.STOPWORDS (Set<string>)
 //   POIMatch.EXCLUIR_GEOSEARCH (RegExp)
-//   POIMatch.JACCARD_MIN_POI, .JACCARD_MIN_MUNICIPIO, .JACCARD_MIN_PEDANIA
+//   POIMatch.JACCARD_MIN_POI
 //
 // Extraído sin cambios de comportamiento de pois.js. La segunda pasada
 // "containment" (PO-10) reconoce nombres que coinciden cuando el más
@@ -120,8 +120,6 @@
   );
 
   const JACCARD_MIN_POI = 0.5;
-  const JACCARD_MIN_MUNICIPIO = 0.3;
-  const JACCARD_MIN_PEDANIA = 0.5;
 
   function tokenizar(s) {
     return new Set(
@@ -171,7 +169,5 @@
     NO_POI_DESCRIPCION,
     SI_POI_TITULO,
     JACCARD_MIN_POI,
-    JACCARD_MIN_MUNICIPIO,
-    JACCARD_MIN_PEDANIA,
   };
 })();

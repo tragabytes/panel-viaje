@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>007 · Vista 2, previsión a lo ancho</title>
+<link rel="stylesheet" href="../../../css/style.css"><link rel="stylesheet" href="comun.css">
+<style>
+  #fondo { position: absolute; inset: 0; }
+  .velo { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,.28), rgba(0,0,0,0) 45%, rgba(0,0,0,.5) 72%, rgba(0,0,0,.62)); }
+  .cont { position: absolute; left: 22px; right: 22px; top: 54px; }
+  .pal { font-family: 'Archivo Black', sans-serif; font-size: 57px; line-height: 1; letter-spacing: .1em; color: var(--hud-white); text-shadow: 0 2px 10px rgba(0,0,0,.5); }
+  .med { display: flex; align-items: center; gap: 26px; margin-top: 4px; }
+  .temp { font-size: 90px; font-weight: 200; line-height: 1; letter-spacing: -.04em; color: var(--phos-300); }
+  .datos { font-size: 22px; line-height: 1.4; text-shadow: 0 1px 6px #000; }
+  .horas { position: absolute; left: 22px; right: 22px; bottom: 20px; display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; text-shadow: 0 1px 6px #000; }
+  .horas svg { width: 32px; height: 32px; color: var(--phos-200); display: block; margin: 2px auto; }
+  .horas .h { font-size: 18px; color: #b4c3be; line-height: 1.1; } .horas b { font-size: 26px; line-height: 1.1; font-weight: 600; }
+</style></head><body><div class="marco">
+  <canvas id="fondo" width="640" height="360"></canvas><div class="velo"></div>
+  <header id="cab" class="cab"></header>
+  <section class="cont"><div class="pal">DESPEJADO</div>
+    <div class="med"><div class="temp">5°</div><div class="datos nombre">Sin lluvia prevista<br><span style="color:#b4c3be">Viento 7 km/h NO</span></div></div></section>
+  <div class="horas" id="horas"></div>
+  <div class="puntos" id="puntos"></div>
+</div>
+<script src="../../../js/geo.js"></script><script src="../../../js/v2_paisaje.js"></script><script src="comun.js"></script><script>
+  cabecera007('Astorga', 'León', 100, 120); puntos007(1);
+  document.getElementById('horas').innerHTML = [['19h', 5], ['20h', 5], ['21h', 4], ['22h', 3], ['23h', 3]]
+    .map(([h, t]) => `<div><div class="h">${h}</div>${LUNA}<b>${t}°</b></div>`).join('');
+  // El paisaje de la vista 2, quieto, a las 18:00 (como en la maqueta 1-B de la spec 004).
+  const W = 640, H = 360, P = PaisajeFX, d = new Date();
+  const ahora = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 18, 0).getTime();
+  const sp = P.salidaPuesta(ahora, 42.46, -6.06), p = P.paleta(P.posicionSol(ahora, sp.salida, sp.puesta));
+  const rgba = (c, a) => `rgba(${c.map(Math.round).join(',')},${a == null ? 1 : a})`;
+  const ctx = document.getElementById('fondo').getContext('2d'), yH = H * 0.66;
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, rgba(p.arriba)); g.addColorStop(yH / H * 0.55, rgba(p.medio)); g.addColorStop(yH / H, rgba(p.horizonte)); g.addColorStop(1, rgba(P.mezclar(p.horizonte, [0, 0, 0], 0.6)));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const r = ctx.createRadialGradient(W * 0.75, yH, 10, W * 0.75, yH, W * 0.5);
+  r.addColorStop(0, rgba(p.resplandor, p.resplandorAlfa)); r.addColorStop(1, rgba(p.resplandor, 0)); ctx.fillStyle = r; ctx.fillRect(0, 0, W, H);
+  for (const m of [
+    { s: 101, base: yH - H * 0.07, amp: H * 0.1, color: P.mezclar(p.horizonte, p.monte, 0.42), arm: [[1, 1], [2, 0.7], [3, 0.5], [5, 0.3], [8, 0.18], [13, 0.08], [21, 0.04]] },
+    { s: 202, base: yH + H * 0.04, amp: H * 0.07, color: P.mezclar(p.horizonte, p.monte, 0.72), arm: [[2, 1], [3, 0.6], [4, 0.45], [7, 0.3], [11, 0.15], [17, 0.08]] },
+    { s: 303, base: yH + H * 0.18, amp: H * 0.045, color: P.mezclar(P.mezclar(p.horizonte, p.monte, 0.9), [0, 0, 0], 0.35), arm: [[3, 1], [5, 0.55], [9, 0.3], [14, 0.15], [23, 0.06]] }]) {
+    const h = P.perfil(m.s, m.arm, W), y = (x) => m.base + m.amp * h(x);
+    const gm = ctx.createLinearGradient(0, m.base - m.amp, 0, H);
+    gm.addColorStop(0, rgba(m.color)); gm.addColorStop(1, rgba(P.mezclar(m.color, [0, 0, 0], 0.45)));
+    ctx.fillStyle = gm; ctx.beginPath(); ctx.moveTo(0, H); for (let x = 0; x <= W; x += 3) ctx.lineTo(x, y(x)); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  }
+</script></body></html>

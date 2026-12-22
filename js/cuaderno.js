@@ -531,7 +531,7 @@
     const corto = (t, max) => (t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t);
     const e = m.revision && m.revision.elegido;
     const nota = m.revision && typeof m.revision.nota === 'string' ? m.revision.nota.replace(/\s+/g, ' ').trim() : '';
-    const que = e && e.nombre ? corto(e.nombre, 28) : (nota ? '«' + corto(nota, 26) + '»' : '');
+    const que = e && e.nombre ? corto(e.nombre, 22) : (nota ? '«' + corto(nota, 20) + '»' : '');
     return ['◆ Aquí marcaste', fecha, que, otras > 0 ? `y ${otras} más` : ''].filter(Boolean).join(' · ');
   }
 

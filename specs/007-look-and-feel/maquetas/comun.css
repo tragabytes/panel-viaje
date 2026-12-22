@@ -1,0 +1,11 @@
+/* Maquetas de la revisión de aspecto (spec 007). No es la app: solo para elegir.
+   Parten de las de la spec 004. Regla: nada por debajo de 18 px. */
+@import url('../../004-vistas-1-y-3/maquetas/comun.css');
+.cab { align-items: center; padding: 4px 48px 4px 14px; font-family: 'Space Grotesk', system-ui, sans-serif; }
+.cab-lugar { font-size: 22px; font-weight: 700; white-space: nowrap; }
+.cab-lugar i { font-style: normal; font-weight: 400; font-size: 18px; color: var(--hud-white-dim); margin-left: 8px; }
+.cab-vel { font-family: 'JetBrains Mono', monospace; }
+.cab-vel b { font-size: 34px; } .cab-vel i { font-size: 20px; color: var(--hud-white-dim); }
+.nombre { font-family: 'Space Grotesk', system-ui, sans-serif; }
+.num { font-variant-numeric: tabular-nums; color: var(--phos-200); }
+.tenue { color: var(--hud-white-dim); }

@@ -25,7 +25,7 @@
 //   RadarV4.pueblos([{ nombre, lat, lon }])
 //   RadarV4.marcas([{ id, lat, lon }])
 //   Puras (probadas en Node): aPantalla, desenrollar, retrasoEco,
-//       debeRecomponer, formatoDistancia, cardinal, crearEscala
+//       debeRecomponer, formatoDistancia, cardinal, cardinalLargo, crearEscala
 
 (function () {
   const __global__ = (typeof window !== 'undefined') ? window : globalThis;
@@ -121,15 +121,20 @@
   // (primero el sitio que ya tenía, `preferido`, para no saltar a cada tick);
   // si no cabe en ninguno (o se sale de los límites), se queda solo el punto.
   // Con pueblos apiñados a 2-3 km, con solo dos sitios salía un nombre de cinco.
-  //   items: [{ clave, x, y, ancho, alto, preferido? }] relativos al centro
+  //   items: [{ clave, x, y, ancho, alto, preferido?, hueco? }] relativos al centro
+  //     hueco: del centro del punto a la etiqueta (8 px; el radio del punto va con él)
   //   obstaculos: [{ x0, y0, x1, y1 }]   limites: { x0, y0, x1, y1 }
   function colocarEtiquetas(items, obstaculos, limites) {
     // Todos los puntos ocupan sitio desde el principio: ninguna etiqueta tapa un punto.
-    const ocupado = (obstaculos || []).concat(items.map((it) => ({ x0: it.x - 5, y0: it.y - 5, x1: it.x + 5, y1: it.y + 5 })));
+    const ocupado = (obstaculos || []).concat(items.map((it) => {
+      const r = (it.hueco || 8) - 3;
+      return { x0: it.x - r, y0: it.y - r, x1: it.x + r, y1: it.y + r };
+    }));
     const lados = {};
     for (const it of items) {
-      const der = { x0: it.x + 8, x1: it.x + 8 + it.ancho };
-      const izq = { x0: it.x - 8 - it.ancho, x1: it.x - 8 };
+      const hueco = it.hueco || 8;
+      const der = { x0: it.x + hueco, x1: it.x + hueco + it.ancho };
+      const izq = { x0: it.x - hueco - it.ancho, x1: it.x - hueco };
       const centro = { y0: it.y - 9, y1: it.y - 9 + it.alto };
       const arriba = { y0: it.y - 4 - it.alto, y1: it.y - 4 };
       const abajo = { y0: it.y + 5, y1: it.y + 5 + it.alto };
@@ -189,10 +194,15 @@
     return puntos[Math.round((((grados % 360) + 360) % 360) / 45) % 8];
   }
 
+  // En la vista 4, con todas las letras: "O" a 40 px se lee como un cero.
+  function cardinalLargo(grados) {
+    const largos = { N: 'Norte', NE: 'Noreste', E: 'Este', SE: 'Sureste', S: 'Sur', SO: 'Suroeste', O: 'Oeste', NO: 'Noroeste' };
+    return largos[cardinal(grados)];
+  }
+
   // --- Estado ---
 
-  let raiz = null, disco = null, lienzo = null, barrido = null, capaPins = null, norte = null, rotulo15 = null;
-  let rotulos = [], $radioTag = null;
+  let raiz = null, disco = null, lienzo = null, barrido = null, capaPins = null, norte = null, $escala = null;
   let $rumbo = null, $altitud = null;
   const escala = crearEscala();
   let radioKm = RADIO_KM;
@@ -230,7 +240,7 @@
     const cab = document.getElementById('appHeader');
     const arriba = cab ? cab.offsetHeight : 0;
     limites = {
-      x0: -(cx - (vista.clientWidth * 0.40)), // sin invadir la columna de datos
+      x0: -(cx - (vista.clientWidth * 0.36)), // sin invadir la columna de datos
       x1: vista.clientWidth - cx - 6,
       y0: -(cy - arriba - 4),
       y1: vista.clientHeight - cy - 14,       // los puntos de página van abajo
@@ -254,10 +264,7 @@
   }
 
   function rotularEscala() {
-    const textos = [radioKm / 3, radioKm * 2 / 3, radioKm].map((v) => String(Math.round(v)));
-    textos[2] += ' km';
-    rotulos.forEach((el, i) => { if (textos[i] && el.textContent !== textos[i]) el.textContent = textos[i]; });
-    if ($radioTag) $radioTag.textContent = `ENTORNO · RADIO ${radioKm} KM`;
+    if ($escala) $escala.textContent = `${radioKm} km`;
   }
 
   function cambiarEscala(nuevo) {
@@ -334,6 +341,10 @@
     return tipo === 'marca' ? 'm:' + item.id : `p:${item.nombre}|${Number(item.lat).toFixed(3)},${Number(item.lon).toFixed(3)}`;
   }
 
+  // Entre el nombre y la distancia, y lo que ocupa cada cifra a 18 px.
+  const HUECO_DIST_PX = 6;
+  const CIFRA_PX = 10.8;
+
   function crearNodo(tipo, item) {
     const el = document.createElement('div');
     el.className = 'p4-blip p4-blip--' + tipo;
@@ -341,14 +352,17 @@
       el.innerHTML =
         '<div class="p4-blip-dot"></div>' +
         '<div class="p4-blip-label">' +
-          `<div class="p4-blip-name">${escapar(item.nombre)}</div>` +
-          '<div class="p4-blip-dist"></div>' +
+          `<span class="p4-blip-name">${escapar(item.nombre)}</span>` +
+          '<span class="p4-blip-dist"></span>' +
         '</div>';
     } else {
       el.innerHTML = '<div class="p4-blip-dot"></div>';
     }
     capaPins.appendChild(el);
-    return { el, dist: el.querySelector('.p4-blip-dist'), punto: el.querySelector('.p4-blip-dot'), rumboEco: null, textoDist: '', lejos: null, lado: null };
+    // Se mide una vez: a ojo, "Majadahonda" se quedaba corto y "Valdeviejas",
+    // largo (y sin nombre cuando sí cabía).
+    const nombre = el.querySelector('.p4-blip-name');
+    return { el, anchoNombre: nombre ? nombre.offsetWidth || item.nombre.length * 10 : 0, dist: el.querySelector('.p4-blip-dist'), punto: el.querySelector('.p4-blip-dot'), rumboEco: null, textoDist: '', lejos: null, lado: null };
   }
 
   function colocarEcos() {
@@ -384,7 +398,7 @@
         n.rumboEco = null; // su animación vuelve a empezar: resincronizar
       }
       if (n.dist) {
-        const txt = formatoDistancia(p.distKm);
+        const txt = formatoDistancia(p.distKm).replace(' km', '');
         if (txt !== n.textoDist) { n.dist.textContent = txt; n.textoDist = txt; }
       }
       if (!reducido && !lejos && (n.rumboEco === null || Math.abs(desenrollar(n.rumboEco, p.rumbo) - n.rumboEco) > 3)) {
@@ -392,8 +406,7 @@
         n.rumboEco = p.rumbo;
       }
       if (tipo === 'pueblo') {
-        const largo = Math.max(item.nombre.length, (n.textoDist || '').length);
-        etiquetas.push({ clave, x: s.x, y: s.y, ancho: largo * 6.4 + 4, alto: 26, distKm: p.distKm, nodo: n, preferido: n.lado });
+        etiquetas.push({ clave, x: s.x, y: s.y, ancho: n.anchoNombre + HUECO_DIST_PX + n.textoDist.length * CIFRA_PX, alto: 18, hueco: 11, distKm: p.distKm, nodo: n, preferido: n.lado });
       }
     }
     etiquetas.sort((a, b) => a.distKm - b.distKm);
@@ -418,17 +431,15 @@
     }
   }
 
-  // El coche del centro, la «N» y los rótulos de los anillos: ninguna etiqueta
-  // debe taparlos.
-  const COCHE = { x0: -10, y0: -16, x1: 10, y1: 8 };
+  // El coche del centro, la «N» y el rótulo de la escala: ninguna etiqueta debe
+  // taparlos.
+  const COCHE = { x0: -10, y0: -14, x1: 10, y1: 9 };
   function obstaculos() {
     const lista = [COCHE];
     if (radioPx > 0) {
       const n = girarAPantalla(0, -radioPx, rumboAcum);
-      lista.push({ x0: n.x - 9, y0: n.y - 9, x1: n.x + 9, y1: n.y + 9 });
-      for (const r of [1 / 3, 2 / 3, 1]) {
-        lista.push({ x0: radioPx * r - 28, y0: 0, x1: radioPx * r, y1: 24 });
-      }
+      lista.push({ x0: n.x - 13, y0: n.y - 13, x1: n.x + 13, y1: n.y + 13 });
+      lista.push({ x0: -30, y0: radioPx - 25, x1: 30, y1: radioPx - 5 });
     }
     return lista;
   }
@@ -438,8 +449,8 @@
     if (!norte || radioPx <= 0) return;
     const s = girarAPantalla(0, -radioPx, rumboAcum);
     norte.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`;
-    // Con el norte a la derecha, la «N» cae sobre el rótulo de 15 km: se oculta.
-    if (rotulo15) rotulo15.classList.toggle('p4-anillo-txt--oculto', s.x > radioPx * 0.8 && Math.abs(s.y) < 36);
+    // Yendo hacia el sur, la «N» cae sobre el rótulo de la escala: se oculta.
+    if ($escala) $escala.classList.toggle('p4-anillo-txt--oculto', s.y > radioPx * 0.8 && Math.abs(s.x) < 44);
   }
 
   // --- Giro ---
@@ -458,7 +469,7 @@
     rumboConocido = true;
     raiz.style.setProperty('--rumbo', rumboAcum.toFixed(1) + 'deg');
     colocarNorte();
-    if ($rumbo) $rumbo.textContent = `${cardinal(r)} · ${Math.round(((r % 360) + 360) % 360)}°`;
+    if ($rumbo) $rumbo.textContent = cardinalLargo(r);
     return giro;
   }
 
@@ -473,9 +484,7 @@
     barrido = raiz.querySelector('.p4-barrido');
     capaPins = document.getElementById('v4Pins');
     norte = raiz.querySelector('.p4-norte');
-    rotulos = Array.from(raiz.querySelectorAll('.p4-anillo-txt'));
-    rotulo15 = rotulos.length ? rotulos[rotulos.length - 1] : null;
-    $radioTag = document.getElementById('v4RadioTag');
+    $escala = document.getElementById('v4Escala');
     rotularEscala();
     $rumbo = document.getElementById('v4Rumbo');
     $altitud = document.getElementById('v4Altitud');
@@ -542,6 +551,7 @@
     colocarEtiquetas,
     formatoDistancia,
     cardinal,
+    cardinalLargo,
     RADIO_KM,
     RADIO_CERCA_KM,
     ZOOM_CERCA,

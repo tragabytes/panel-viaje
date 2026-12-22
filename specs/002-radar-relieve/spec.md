@@ -32,7 +32,7 @@ relieve del terreno debajo.
   que los nombres se lean encima.
 - **A la izquierda**, el nombre de la zona en grande y, abajo, el rumbo (por ejemplo "NO · 312°"),
   la **altitud del terreno** donde estás (sale del propio relieve, sin pedir nada más) y las
-  coordenadas.
+  coordenadas. **Desde la v28** (spec 007), solo el rumbo, con todas las letras, y la altitud.
 
 ## De dónde sale el relieve, y lo que cuesta
 
@@ -62,7 +62,7 @@ relieve del terreno debajo.
   menos 25 m. Este cálculo sirve también a las marcas del cuaderno.
 - **Media vuelta (180°)**: el disco gira por el camino corto y las etiquetas siguen derechas.
 - **Sin pueblos** (Overpass caído): el radar enseña el relieve y los anillos, sin ecos.
-- **Pantalla en vertical**: el radar se centra debajo del nombre de la zona.
+- **Pantalla en vertical**: el radar se centra debajo del rumbo y la altitud.
 
 ## Lo que no se ha podido comprobar
 

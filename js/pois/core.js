@@ -2,7 +2,7 @@
 //
 // Orquestador del POIModule. Responsable de:
 //   · Caches en memoria (sesión).
-//   · Coordinar los 4 pasos: pueblos → POIs → enriquecimiento → municipio.
+//   · Coordinar los 3 pasos: pueblos → POIs → enriquecimiento.
 //   · Race contra timeout global (BPC-05).
 //
 // Consume: POIMatch, POIIdb, POIFuentes, Overpass.
@@ -34,7 +34,6 @@
   let cachePueblosCercanos = null;  // { centroLat, centroLon, pueblos, propia? }
   const cachePOIs = new Map();       // nombre → [{nombre, tipo, lat, lon}]
   const cacheEnriq = new Map();      // key → {foto, texto, fuente}
-  const cacheMunicipio = new Map();  // nombre → {nombre, poblacion, altitud, superficie}
 
   // D40: un pueblo cuya búsqueda de POIs falló por red no se vuelve a buscar
   // hasta pasado este rato. Solo en memoria: no es un dato, es no insistir
@@ -44,6 +43,19 @@
 
   let ultimoResultado = null;
   let enActualizacion = false;
+  // Dónde estás ahora: la posición de la última llamada, también las que llegan
+  // con otra en curso. Los sitios tardan hasta 90 s; al llegar, las distancias
+  // eran las de donde se pidieron y pisaban las buenas ("Valdeviejas 1,0 km" a
+  // 3,5 km, 22/12).
+  let posActual = null;
+
+  // BPC-11: distancias (y orden) desde donde estás ahora.
+  function conDistanciasDeAhora(pueblos) {
+    return pueblos.map(p => ({
+      ...p,
+      distKm: Overpass.distanciaMetros(posActual.lat, posActual.lon, p.lat, p.lon) / 1000,
+    })).sort((a, b) => a.distKm - b.distKm);
+  }
 
   // --- Paso 1: pueblos cercanos ---
 
@@ -345,96 +357,19 @@
     return { ...poi, ...base };
   }
 
-  // --- Paso 4: datos del municipio ---
-
-  async function obtenerDatosMunicipio(nombre, lat, lon) {
-    if (cacheMunicipio.has(nombre)) {
-      if (typeof debug !== 'undefined') {
-        debug.log(`POI municipio [${nombre}]: caché OK`);
-      }
-      return cacheMunicipio.get(nombre);
-    }
-
-    const idbKey = `muni:${nombre}`;
-    const idbDatos = await POIIdb.leer(idbKey);
-    if (idbDatos !== null) {
-      // RA-04: la sentinela __negativo distingue "no-match confirmado"
-      // (persistido como { __negativo: true }) de un miss de IDB. Antes el
-      // null persistido se releía como miss → SPARQL repetidas cada sesión.
-      // Compatible con entradas viejas sin sentinela.
-      const valor = idbDatos.__negativo ? null : idbDatos;
-      cacheMunicipio.set(nombre, valor);
-      if (typeof debug !== 'undefined') {
-        debug.log(`POI municipio [${nombre}] [IDB]: OK`);
-      }
-      return valor;
-    }
-
-    let resultado = null;
-    let falloRed = false;
-
-    // Capa 1: municipio oficial de España (Q2074737)
-    try {
-      resultado = await POIFuentes.buscarMunicipioEnWikidata(nombre, lat, lon, 'Q2074737', POIMatch.JACCARD_MIN_MUNICIPIO);
-    } catch (e) {
-      if (typeof debug !== 'undefined') {
-        debug.log(`POI municipio [${nombre}] (Q2074737): fallo (${e.message})`);
-      }
-      falloRed = true;
-    }
-
-    // Capa 2 (pedanías): entidad singular de población (Q3055118)
-    if (!resultado) {
-      try {
-        resultado = await POIFuentes.buscarMunicipioEnWikidata(nombre, lat, lon, 'Q3055118', POIMatch.JACCARD_MIN_PEDANIA);
-      } catch (e) {
-        if (typeof debug !== 'undefined') {
-          debug.log(`POI municipio [${nombre}] (Q3055118): fallo (${e.message})`);
-        }
-        falloRed = true;
-      }
-    }
-
-    // Capa 3: descripción y foto vía Wikipedia REST (no crítico)
-    try {
-      const wiki = await POIFuentes.consultarWikipedia(nombre);
-      if (wiki) {
-        if (!resultado) resultado = { nombre, poblacion: null, altitud: null, superficie: null, comarca: null };
-        resultado.descripcion = wiki.texto ? wiki.texto.split('. ')[0] + '.' : null;
-        resultado.foto = wiki.foto || null;
-      }
-    } catch (e) {
-      if (typeof debug !== 'undefined') {
-        debug.log(`POI municipio [${nombre}] Wikipedia: fallo (${e.message})`);
-      }
-    }
-
-    // BPC-08: solo cachear si hay resultado O ninguna capa falló por red.
-    // RA-04: el no-match (null) se persiste como sentinela { __negativo: true }
-    // para que en la relectura no se confunda con un miss de IDB.
-    if (resultado !== null || !falloRed) {
-      cacheMunicipio.set(nombre, resultado);
-      POIIdb.guardar(idbKey, resultado === null ? { __negativo: true } : resultado);
-    }
-    return resultado;
-  }
-
   // --- API pública ---
 
   // `alTenerPueblos` (spec 006): se llama en cuanto se saben los pueblos, con
   // { pueblosCercanos, soloPueblos: true }. Los sitios de cada uno, si los
   // servidores van mal, pueden tardar hasta 90 s más.
-  async function actualizar(lat, lon, municipioActual, alTenerPueblos) {
+  async function actualizar(lat, lon, alTenerPueblos) {
+    posActual = { lat, lon };
     // Evitar llamadas paralelas: si hay una en curso devolvemos el último
     // resultado conocido pero recalculamos distancias desde la posición
     // actual (BPC-11) para que la UI no quede congelada.
     if (enActualizacion) {
       if (ultimoResultado && ultimoResultado.pueblosCercanos) {
-        const pueblosFrescos = ultimoResultado.pueblosCercanos.map(p => ({
-          ...p,
-          distKm: Overpass.distanciaMetros(lat, lon, p.lat, p.lon) / 1000,
-        })).sort((a, b) => a.distKm - b.distKm);
-        return { ...ultimoResultado, pueblosCercanos: pueblosFrescos };
+        return { ...ultimoResultado, pueblosCercanos: conDistanciasDeAhora(ultimoResultado.pueblosCercanos) };
       }
       return ultimoResultado;
     }
@@ -442,12 +377,12 @@
 
     // BPC-05: estado parcial que se va rellenando. Si el timeout gana la
     // carrera, devolvemos esto.
-    const parcial = { pueblosCercanos: [], datosMunicipio: null };
+    const parcial = { pueblosCercanos: [] };
 
     const flujo = (async () => {
       // Paso 1: pueblos cercanos
       const pueblos = await obtenerPueblosCercanos(lat, lon);
-      parcial.pueblosCercanos = pueblos.map(p => ({ ...p, pois: [] }));
+      parcial.pueblosCercanos = conDistanciasDeAhora(pueblos.map(p => ({ ...p, pois: [] })));
       // Los ticks que lleguen mientras tanto, también con los pueblos nuevos.
       ultimoResultado = { ...ultimoResultado, pueblosCercanos: parcial.pueblosCercanos, soloPueblos: true };
       if (alTenerPueblos) alTenerPueblos(ultimoResultado);
@@ -479,23 +414,7 @@
         parcial.pueblosCercanos = pueblosConPOIs;
       }
 
-      // Paso 4: datos del municipio actual
-      let datosMunicipio = null;
-      if (municipioActual) {
-        try {
-          datosMunicipio = await obtenerDatosMunicipio(municipioActual, lat, lon);
-          // PENDIENTES n.º 4: de quién son, para que la cabecera no enseñe los
-          // del pueblo anterior mientras llegan los del nuevo.
-          if (datosMunicipio) datosMunicipio = { ...datosMunicipio, municipio: municipioActual };
-          parcial.datosMunicipio = datosMunicipio;
-        } catch (e) {
-          if (typeof debug !== 'undefined') {
-            debug.log(`POI municipio [${municipioActual}]: fallo (${e.message})`);
-          }
-        }
-      }
-
-      const resultado = { pueblosCercanos: pueblosConPOIs, datosMunicipio };
+      const resultado = { pueblosCercanos: conDistanciasDeAhora(pueblosConPOIs) };
 
       if (typeof debug !== 'undefined') {
         const totalPOIs = pueblosConPOIs.reduce((n, p) => n + p.pois.length, 0);
@@ -520,7 +439,7 @@
       if (typeof debug !== 'undefined') {
         debug.warn(`POI: timeout global ${TIMEOUT_GLOBAL_ACTUALIZAR_MS}ms, devolviendo parcial (${parcial.pueblosCercanos.length} pueblos)`);
       }
-      ultimoResultado = { ...parcial };
+      ultimoResultado = { ...parcial, pueblosCercanos: conDistanciasDeAhora(parcial.pueblosCercanos) };
       return ultimoResultado;
     }
     ultimoResultado = ganador;
@@ -531,7 +450,6 @@
     cachePueblosCercanos = null;
     cachePOIs.clear();
     cacheEnriq.clear();
-    cacheMunicipio.clear();
     reintentoPOIs.clear();
     ultimoResultado = null;
     enActualizacion = false;

@@ -243,3 +243,40 @@ test('(control) la comprobación detecta un error HTTP que no mira la marca', ()
   assert.equal(apuntaHttpSinMirarLaMarca('if (!r.ok) throw new Error(`Nominatim HTTP ${r.status}`);'), true);
   assert.equal(apuntaHttpSinMirarLaMarca("const m = r.headers.get('X-Panel-Sin-Red') ? 'sin conexión' : 'HTTP ' + r.status;"), false);
 });
+
+// ---------------------------------------------------------------- letra legible (spec 007)
+
+// Cabecera, aviso de marca y vistas 1, 2 y 4. La 3 y los modos de casa
+// (cuaderno, logs) quedan fuera: tienen letra más pequeña.
+const LETRA_MINIMA_PX = 18;
+const EN_MARCHA = /\.(app-header|p1-|p2-|p4-|marca-aviso)|#(vista[124]|appHeader)\b/;
+// De quien heredan su tamaño los textos que no dicen el suyo.
+const CON_TAMANO_PROPIO = ['.p1-crumbs', '.marca-aviso', '#vista1', '.p2-inner', '#vista4'];
+
+function reglasCss(html) {
+  const css = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+  return [...css.matchAll(/([^{};]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim(), cuerpo: m[2] }));
+}
+
+function letraPequena(html) {
+  return reglasCss(html).filter((r) => EN_MARCHA.test(r.selector)).flatMap((r) =>
+    [...r.cuerpo.matchAll(/font(?:-size)?:\s*([^;]+)/g)].map((m) => m[1].trim())
+      // De un clamp() cuenta el mínimo, que es el primer número.
+      .filter((v) => !/^[^\d]*\d+(\.\d+)?px/.test(v) || parseFloat(v.match(/\d+(\.\d+)?/)[0]) < LETRA_MINIMA_PX)
+      .map((v) => `${r.selector}: ${v}`));
+}
+
+// Impide: volver a la letra de 9-13 px, que a 70 cm y conduciendo no se lee
+// (por debajo de 18 px no llega al mínimo de la ISO 15008). Si algo no cabe a
+// 18, sobra.
+test('en la cabecera y las vistas 1, 2 y 4 no hay letra de menos de 18 px', () => {
+  const html = leer('index.html');
+  assert.deepEqual(letraPequena(html), []);
+  const conTamano = reglasCss(html).filter((r) => /font-size:/.test(r.cuerpo)).map((r) => r.selector);
+  assert.deepEqual(CON_TAMANO_PROPIO.filter((s) => !conTamano.includes(s)), [], 'sin tamaño, sus textos heredan 16 px');
+});
+
+test('(control) la comprobación detecta letra pequeña en una vista, y no en el cuaderno', () => {
+  const html = '<style>.p1-x { font-size: 13px; } .p2-y { font-size: clamp(12px, 4vw, 40px); } .p4-z { font-size: 0.8em; } .p4-ok { font-size: 18px; } .cu-fila { font-size: 11px; }</style>';
+  assert.deepEqual(letraPequena(html), ['.p1-x: 13px', '.p2-y: clamp(12px, 4vw, 40px)', '.p4-z: 0.8em']);
+});

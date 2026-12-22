@@ -9,20 +9,12 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const Formato = require('../js/formato.js');
 
-const LAS_ROZAS = { municipio: 'Las Rozas de Madrid', comarca: null, poblacion: 99037, altitud: 718 };
-
-// Impide: "Galapagar · 99.037 hab · 718 m", con los datos de Las Rozas (18/10).
-test('la cabecera solo enseña los datos del municipio en el que estás', () => {
-  assert.equal(Formato.metaMunicipio(LAS_ROZAS, 'Las Rozas de Madrid'), ' · 99.037 hab · 718 m');
-  assert.equal(Formato.metaMunicipio(LAS_ROZAS, 'Galapagar'), '');
-  assert.equal(Formato.metaMunicipio({ poblacion: 99037 }, 'Galapagar'), '', 'sin saber de quién son, no se enseñan');
-  assert.equal(Formato.metaMunicipio(null, 'Galapagar'), '');
-});
-
-test('la comarca va delante cuando la hay', () => {
-  const astorga = { municipio: 'Astorga', comarca: 'Maragatería', poblacion: 10869, altitud: 868 };
-  assert.equal(Formato.metaMunicipio(astorga, 'Astorga'), ' · Maragatería · 10.869 hab · 868 m');
-  assert.equal(Formato.metaMunicipio({ municipio: 'X' }, 'X'), '');
+// Impide: "León León" en la cabecera, y un hueco cuando la provincia no viene.
+test('en la cabecera, la provincia va detrás del pueblo si no se llama igual', () => {
+  assert.equal(Formato.provinciaCabecera({ municipio: 'Astorga', provincia: 'León', ccaa: 'Castilla y León' }), 'León');
+  assert.equal(Formato.provinciaCabecera({ municipio: 'León', provincia: 'León', ccaa: 'Castilla y León' }), '');
+  assert.equal(Formato.provinciaCabecera({ municipio: 'Alcobendas', provincia: null, ccaa: 'Madrid' }), 'Madrid');
+  assert.equal(Formato.provinciaCabecera({ municipio: null, provincia: null, ccaa: null }), '');
 });
 
 test('exceso de velocidad: leve a más de 5 km/h, grave a más de 15', () => {
@@ -56,9 +48,10 @@ test('los POIs se aplanan en orden y sin repetir los compartidos', () => {
   assert.deepEqual(Formato.aplanarPOIs(null), []);
 });
 
-test('las distancias: metros por debajo de 1 km', () => {
+// Impide: "3.2 km" en una vista y "3,2 km" en otra.
+test('las distancias: metros por debajo de 1 km y decimales con coma', () => {
   assert.equal(Formato.distanciaKm(0.85), '850 m');
-  assert.equal(Formato.distanciaKm(3.21), '3.2 km');
+  assert.equal(Formato.distanciaKm(3.21), '3,2 km');
 });
 
 test('escapar vale también dentro de un atributo', () => {
@@ -112,4 +105,24 @@ test('postales: un sitio sin posición usa la distancia de su pueblo y va sin fl
   assert.equal(r[0].distKm, 1.5);
   assert.equal(r[0].desvio, null);
   assert.deepEqual(Formato.postales(null, COCHE, 250, 3), []);
+});
+
+// Impide: "Sin lluvia" junto al icono de la lluvia cuando el parte da 0 mm.
+test('la frase de la lluvia dice lo que cae, sin contradecir al icono', () => {
+  assert.equal(Formato.fraseLluvia({ categoria: 'nublado', precipitacion: 0 }), 'Sin lluvia');
+  assert.equal(Formato.fraseLluvia({ categoria: 'lluvia', precipitacion: 1.24 }), 'Lluvia 1,2 mm');
+  assert.equal(Formato.fraseLluvia({ categoria: 'lluvia', precipitacion: 0 }), 'Lluvia');
+  assert.equal(Formato.fraseLluvia({ categoria: 'nieve', precipitacion: 0.5 }), 'Nieve 0,5 mm');
+  assert.equal(Formato.fraseViento({ vientoVelocidad: 7.4, vientoDireccion: 315 }), 'Viento 7 km/h NO');
+  assert.equal(Formato.fraseViento({ vientoVelocidad: null }), '');
+});
+
+// Impide: un "0%" o un "10%" bajo cada hora, que no dice nada y quita sitio.
+test('en la previsión, el % de lluvia solo sale si va a llover', () => {
+  const horas = [10, 29, 30, 80, 0, 0].map((p, i) => ({ hora: `2026-12-22T1${i}:00`, temperatura: 4.6, precipProbabilidad: p, icono: 'meteo-sol' }));
+  const pct = (html) => html.match(/\d+%/g) || [];
+  const v1 = Formato.renderPrevisionV1(horas);
+  assert.deepEqual([v1.match(/p1-wx-fc"/g).length, pct(v1)], [3, ['30%']]);
+  assert.deepEqual(pct(Formato.renderPrevisionV1(horas.slice(0, 2))), []);
+  assert.equal(Formato.renderPrevisionV1(null), '');
 });
