@@ -1,6 +1,6 @@
 # Especificación: el panel lleva sus propios pueblos
 
-**Carpeta**: `specs/006-datos-propios/` · **Fecha**: 2026-12-22 · **Estado**: validada el 22/12 ("adelante"); H1 construida, sin publicar ni probar en el coche
+**Carpeta**: `specs/006-datos-propios/` · **Fecha**: 2026-12-22 · **Estado**: validada el 22/12 ("adelante"); H1 publicada el 22/12 (v26), sin probar en el coche
 
 **Lo que se pidió**: "Sí, escríbela" (22/12), a la propuesta de que el panel lleve sus propios datos
 de pueblos y sitios en vez de pedirlos en marcha.

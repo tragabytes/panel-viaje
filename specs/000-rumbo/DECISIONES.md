@@ -609,3 +609,4 @@ Overpass directamente. Siguen abiertas la 4, la 5 y la 6.
 ### D43 · Sin subir a GitHub
 - **Qué**: la v26 (`v26-2026-12-22-pueblos-propios`) está en tu ordenador, sin `push`. Se publica
   cuando digas "sube".
+- **Hecho**: el mismo 22/12 por la noche dijiste "sube" y se publicó.

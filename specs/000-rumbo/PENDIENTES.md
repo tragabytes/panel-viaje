@@ -43,7 +43,7 @@ Lo que habrá que resolver en la spec:
 
 ## En marcha
 
-- **El panel con sus propios pueblos**: H1 construida (v26), falta publicarla y probarla en el coche
+- **El panel con sus propios pueblos**: H1 publicada el 22/12 (v26), falta probarla en el coche
   ([`specs/006-datos-propios/`](../006-datos-propios/tasks.md)).
 - **Los logs del viaje en la nube**: funcionan y se borran solos a los 30 días; falta que digas si lo
   que se ve en `?logs=1` te vale ([`specs/005-logs-en-la-nube/`](../005-logs-en-la-nube/tasks.md)).

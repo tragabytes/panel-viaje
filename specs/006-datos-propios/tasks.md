@@ -25,7 +25,7 @@ Estado del trabajo. Se marca cada casilla al cerrarla. Lo imprevisto se anota aq
 - [x] El log apunta cuánto tarda en buscar (E-004) y cuándo se baja la lista
 - [x] El aviso de OpenStreetMap, en el cuaderno y en la página de los logs (R-007)
 - [x] Las seis rutas del simulador con los servidores de mapas cortados, a 640×360 (E-001)
-- [ ] Publicar, con el "sube" de Laureano
+- [x] Publicar, con el "sube" de Laureano — v26, 22/12
 - [ ] **Parar y validar en el coche**: el mismo viaje sirve para lo pendiente de las specs 001, 002 y 003
 
 ## H2 · Los sitios que ver (solo si H1 convence)
