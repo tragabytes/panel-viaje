@@ -622,4 +622,4 @@ Overpass directamente. Siguen abiertas la 4, la 5 y la 6.
 - **Visto de paso, sin tocar**: a 13 poblaciones grandes (Lorca, Getxo, Basauri...) OpenStreetMap no les
   pone habitantes, así que no cuentan como ciudad y cerca pueden salir urbanizaciones.
 - **Cómo se deshace**: el commit «v27: sin sitios de 0 habitantes».
-- **Sin subir a GitHub**: se publica cuando digas "sube".
+- **Publicada** el mismo 22/12 por la noche, con tu "sube".
