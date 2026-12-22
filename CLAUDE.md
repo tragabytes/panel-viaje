@@ -18,7 +18,7 @@ publica solo).
 | [`specs/004-vistas-1-y-3/`](specs/004-vistas-1-y-3/) | Las vistas 1 y 3 con el estilo nuevo: maquetas, y lo elegido (la 1 como estaba; la 3 con postales, construida) |
 | [`specs/005-logs-en-la-nube/`](specs/005-logs-en-la-nube/) | Los logs de cada viaje se suben solos a un repositorio privado de GitHub que borra lo de más de 30 días. Funcionando desde el 19/10, borrado incluido |
 | [`specs/006-datos-propios/`](specs/006-datos-propios/) | El panel lleva la lista de pueblos de España y no pregunta por ellos a nadie. H1 (pueblos) publicada, sin probar en el coche; después, sitios (H2) y gasolineras y salidas (H3) |
-| [`specs/007-look-and-feel/`](specs/007-look-and-feel/) | Letra que se lea conduciendo: 18 px como mínimo (lo comprueba un test). Vistas 1, 2 y 4 construidas, sin probar en el coche; la 3 no se ha tocado |
+| [`specs/007-look-and-feel/`](specs/007-look-and-feel/) | Letra que se lea conduciendo: 18 px como mínimo (lo comprueba un test). Vistas 1, 2 y 4 publicadas, sin probar en el coche; la 3 no se ha tocado |
 | `infra/` | La limpieza del repositorio de logs (copia de referencia) `leer-logs.py`, para leerlos desde el ordenador, y `generar-pueblos.py`, que prepara la lista de pueblos |
 | [`MANTENIMIENTO.md`](MANTENIMIENTO.md) | Probar en local, simulador, banderas de la URL, publicar, sacar los logs de un viaje, qué guarda el móvil y qué hacer si algo falla en un móvil |
 | `index.html`, `js/`, `css/`, `fonts/`, `datos/`, `service-worker.js` | La app. Vanilla JS, sin compilar: lo que hay en el repo es lo que se publica |

@@ -650,8 +650,10 @@ Overpass directamente. Siguen abiertas la 4, la 5 y la 6.
   con nombres muy largos, salida con seis destinos, exceso de velocidad, lluvia, nieve y sin datos.
 - **Sin comprobar**: en el móvil y en el coche. Que se lea a 70 cm está calculado, no visto. El cartel de
   la salida se probó con datos puestos a mano, porque los servidores de mapas no contestaban.
-- **Cómo se deshace**: el commit de la v28.
+- **Cómo se deshace**: el commit «v28: letra que se lee conduciendo».
 
 ### D46 · Sin subir a GitHub
 - **Qué**: la v28 (`v28-2026-12-22-letra-grande`) está en tu ordenador, sin guardar en el historial y sin
   publicar. Se publica cuando digas "sube".
+- **Hecho**: el mismo 22/12 por la noche dijiste "sube" y se publicó (comprobado: la web la sirve desde
+  las 21:37). En un Chrome limpio, abierta una vez con red, después arranca sin ella y enseña los pueblos.

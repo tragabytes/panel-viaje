@@ -45,7 +45,7 @@ Lo que habrá que resolver en la spec:
 
 - **El panel con sus propios pueblos**: H1 publicada el 22/12 (v26), falta probarla en el coche
   ([`specs/006-datos-propios/`](../006-datos-propios/tasks.md)).
-- **Letra que se lea conduciendo**: vistas 1, 2 y 4 construidas el 22/12 (v28), falta verlas en el coche. La
+- **Letra que se lea conduciendo**: vistas 1, 2 y 4 publicadas el 22/12 (v28), falta verlas en el coche. La
   vista 3 sigue con su letra pequeña ([`specs/007-look-and-feel/`](../007-look-and-feel/propuesta.md)).
 - **Los logs del viaje en la nube**: funcionan y se borran solos a los 30 días; falta que digas si lo
   que se ve en `?logs=1` te vale ([`specs/005-logs-en-la-nube/`](../005-logs-en-la-nube/tasks.md)).

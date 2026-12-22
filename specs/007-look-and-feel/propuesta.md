@@ -1,6 +1,6 @@
 # Propuesta: que se lea conduciendo
 
-**Carpeta**: `specs/007-look-and-feel/` · **Fecha**: 2026-12-22 · **Estado**: vistas 1, 2 y 4 construidas el 22/12
+**Carpeta**: `specs/007-look-and-feel/` · **Fecha**: 2026-12-22 · **Estado**: vistas 1, 2 y 4 publicadas el 22/12 (v28)
 ("sí, construye las vistas 1, 2 y 4 y arregla el fallo"), sin probar en el coche. La vista 3 sigue igual.
 Lo que cambió al construirlo, en DECISIONES (D45).
 

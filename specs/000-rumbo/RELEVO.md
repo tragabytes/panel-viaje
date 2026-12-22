@@ -20,13 +20,11 @@ Lee, por este orden:
 7. `MANTENIMIENTO.md` si vas a probar o publicar (y su sección 7 si algo falla en un móvil).
 
 **Estado (22/12, noche).**
-- **En la web** (https://tragabytes.github.io/panel-viaje/): la **v27**
-  (`v27-2026-12-22-sin-despoblados`), publicada el 22/12. Desde la v26, del mismo día, el panel lleva la
-  lista de pueblos de España y no pregunta por ellos a nadie (spec 006, D42); la v27 quita los sitios
-  con 0 habitantes (D44).
-- **En el ordenador, sin publicar**: la **v28** (`v28-2026-12-22-letra-grande`), con la letra grande en
-  la cabecera y las vistas 1, 2 y 4 (spec 007, D45). Se publica cuando yo diga "sube".
-- **Las versiones de la v24 a la v27 no se han probado en el coche**: el último viaje con log es el del 18/10 por Las
+- **En la web** (https://tragabytes.github.io/panel-viaje/): la **v28**
+  (`v28-2026-12-22-letra-grande`), publicada el 22/12: letra grande en la cabecera y las vistas 1, 2 y 4
+  (spec 007, D45). Desde la v26, del mismo día, el panel lleva la lista de pueblos de España y no
+  pregunta por ellos a nadie (spec 006, D42); la v27 quita los sitios con 0 habitantes (D44).
+- **Las versiones de la v24 a la v28 no se han probado en el coche**: el último viaje con log es el del 18/10 por Las
   Rozas (1,6 km). Desde el 19/10 solo llegó otro a la nube, de una apertura de dos segundos (30/10).
 - Desde la v20 las versiones entran solas en el móvil, con el coche parado (D24).
 - Los logs de cada viaje se suben solos a un repositorio privado de GitHub que los borra a los 30
@@ -44,7 +42,7 @@ Lee, por este orden:
 **Por dónde seguir:**
 1. **Prueba en carretera** y leer su log (`python infra/leer-logs.py ultimo`). De los pueblos propios: que no haya
    ninguna consulta de pueblos y cuánto tarda la búsqueda (menos de 50 ms). Y lo que ya estaba
-   pendiente: si las vistas 1, 2 y 4 se leen de un vistazo (cuando esté la v28), marcas, «Aquí marcaste», modo noche al anochecer, radar en ciudad y en autovía, paisaje.
+   pendiente: si las vistas 1, 2 y 4 se leen de un vistazo, marcas, «Aquí marcaste», modo noche al anochecer, radar en ciudad y en autovía, paisaje.
    Contestar las preguntas de las specs 002 y 003.
 2. Si convence, H2 de la spec 006 (los sitios que ver con lista propia). Antes no.
 3. Las dos funcionalidades grandes de `PENDIENTES.md` (nota de voz, horizonte de verdad): spec
